@@ -106,6 +106,16 @@ services:
           allow:
             - admin
             - anon
+      - name: rate-limiting
+        _comment: 'Per-consumer: 300 req/min, 20000 req/hour, keyed on the API key'
+        config:
+          limit_by: consumer
+          minute: 300
+          hour: 20000
+          policy: local
+          fault_tolerant: true
+          hide_client_headers: false
+          error_message: API rate limit exceeded (per-consumer limit)
 
   ## Secure PostgREST routes
   - name: rest-v1
@@ -135,6 +145,16 @@ services:
           allow:
             - admin
             - anon
+      - name: rate-limiting
+        _comment: 'Per-consumer: 300 req/min, 20000 req/hour, keyed on the API key'
+        config:
+          limit_by: consumer
+          minute: 300
+          hour: 20000
+          policy: local
+          fault_tolerant: true
+          hide_client_headers: false
+          error_message: API rate limit exceeded (per-consumer limit)
 
   ## Secure GraphQL routes
   - name: graphql-v1
@@ -165,6 +185,16 @@ services:
           allow:
             - admin
             - anon
+      - name: rate-limiting
+        _comment: 'Per-consumer: 300 req/min, 20000 req/hour, keyed on the API key'
+        config:
+          limit_by: consumer
+          minute: 300
+          hour: 20000
+          policy: local
+          fault_tolerant: true
+          hide_client_headers: false
+          error_message: API rate limit exceeded (per-consumer limit)
 
   ## Secure Realtime routes
   - name: realtime-v1-ws
@@ -329,6 +359,16 @@ services:
           hide_groups_header: true
           allow:
             - admin
+      - name: rate-limiting
+        _comment: 'Per-consumer: 300 req/min, 20000 req/hour, keyed on the API key'
+        config:
+          limit_by: consumer
+          minute: 300
+          hour: 20000
+          policy: local
+          fault_tolerant: true
+          hide_client_headers: false
+          error_message: API rate limit exceeded (per-consumer limit)
 
   ## Block access to /api/mcp
   - name: mcp-blocker
@@ -386,3 +426,41 @@ services:
       - name: basic-auth
         config:
           hide_credentials: true
+
+###
+### Global plugins
+###
+plugins:
+  ## Per-IP ceiling for every route that does not carry its own `rate-limiting`
+  ## instance: the unauthenticated routes (auth-v1-open*, storage-v1,
+  ## functions-v1, well-known-oauth, dashboard), Realtime, MCP, and the paths on
+  ## the authenticated services that bypass their own instance.  Keying on the
+  ## client address means a client cannot escape it by omitting or rotating the
+  ## apikey header.
+  ##
+  ## Scope note: Kong resolves at most ONE config per plugin name per request -
+  ## the most specific scope wins (route+service+consumer > route > service >
+  ## global).  This global instance is therefore shadowed on the four services
+  ## below, which each carry their own per-consumer instance.  The two instances
+  ## never run on the same request, so their `X-RateLimit-*` headers cannot
+  ## collide (Kong stores those in a single per-request table keyed by name).
+  ##
+  ## The identifier is the real client address as seen by Caddy.  Kong publishes
+  ## no host port and trusts X-Forwarded-For only from the Docker subnet
+  ## (KONG_TRUSTED_IPS, with real_ip_recursive left at its `off` default), so
+  ## Kong always reads the last hop - the address Caddy appended.  A caller-
+  ## supplied X-Forwarded-For is ignored.
+  ##
+  ## policy: local keeps counters in this node's shared memory.  That is the
+  ## only option in DB-less mode short of adding Redis, and this deployment runs
+  ## a single Kong node.
+  - name: rate-limiting
+    _comment: 'Per-IP: 600 req/min, 10000 req/hour'
+    config:
+      limit_by: ip
+      minute: 600
+      hour: 10000
+      policy: local
+      fault_tolerant: true
+      hide_client_headers: false
+      error_message: API rate limit exceeded (per-IP limit)

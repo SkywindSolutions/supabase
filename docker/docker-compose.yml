@@ -97,7 +97,18 @@ services:
       KONG_DECLARATIVE_CONFIG: /usr/local/kong/kong.yml
       # https://github.com/supabase/cli/issues/14
       KONG_DNS_ORDER: LAST,A,CNAME
-      KONG_PLUGINS: request-transformer,cors,key-auth,acl,basic-auth,request-termination,ip-restriction,post-function
+      KONG_PLUGINS: request-transformer,cors,key-auth,acl,basic-auth,request-termination,ip-restriction,post-function,rate-limiting
+      # Real client address resolution for the rate-limiting plugin.
+      # Kong has no published host port - every external request arrives via
+      # Caddy - so `remote_addr` alone would bucket all traffic under Caddy's
+      # container IP.  Trusting X-Forwarded-For only from the Docker subnet
+      # (and leaving real_ip_recursive at its `off` default) makes Kong read the
+      # last hop, which is the address Caddy appended, so a caller-supplied
+      # X-Forwarded-For is ignored.  Update KONG_TRUSTED_IPS if the Compose
+      # network is ever recreated with a different subnet:
+      #   docker network inspect supabase_default --format '{{range .IPAM.Config}}{{.Subnet}}{{end}}'
+      KONG_TRUSTED_IPS: ${KONG_TRUSTED_IPS:-172.18.0.0/16}
+      KONG_REAL_IP_HEADER: ${KONG_REAL_IP_HEADER:-X-Forwarded-For}
       KONG_NGINX_PROXY_PROXY_BUFFER_SIZE: 160k
       KONG_NGINX_PROXY_PROXY_BUFFERS: 64 160k
       #KONG_SSL_CERT: /home/kong/server.crt
