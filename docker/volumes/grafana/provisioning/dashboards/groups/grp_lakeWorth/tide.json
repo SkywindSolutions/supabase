@@ -223,7 +223,7 @@
           "editorMode": "code",
           "format": "time_series",
           "rawQuery": true,
-          "rawSql": "SELECT\n  timestamp AS \"time\",\n  tidemean,\n  tidelb,\n  tideub\nFROM forecast_data\nWHERE\n  tidemean IS NOT NULL\n  AND locname = '$location'\n  AND group_id = 'grp_lakeWorth'\n  AND model = '$model'\n  AND '$model' NOT IN ('tide_nbm', 'tide_blend')\n  AND $__timeFilter(timestamp)\nUNION ALL\nSELECT\n  forecastdtutc AS \"time\",\n  tidemean,\n  tidelb,\n  tideub\nFROM forecast_data\nWHERE\n  tidemean IS NOT NULL\n  AND locname = '$location'\n  AND group_id = 'grp_lakeWorth'\n  AND model = '$model'\n  AND '$model' IN ('tide_nbm', 'tide_blend')\n  AND startdt = (\n    SELECT MAX(startdt)\n    FROM forecast_data\n    WHERE startdt <= $__timeFrom()\n      AND locname = '$location'\n      AND group_id = 'grp_lakeWorth'\n      AND model = '$model'\n  )\nORDER BY \"time\"",
+          "rawSql": "SELECT\n  timestamp AS \"time\",\n  tidemean,\n  tidelb,\n  tideub\nFROM forecast_data\nWHERE\n  tidemean IS NOT NULL\n  AND locname = '$location'\n  AND group_id = 'grp_lakeWorth'\n  AND model = '$model'\n  AND '$model' NOT IN ('tide_nbm', 'tide_blend')\n  AND $__timeFilter(timestamp)\nUNION ALL\nSELECT\n  forecastdtutc AS \"time\",\n  tidemean,\n  tidelb,\n  tideub\nFROM forecast_data\nWHERE\n  tidemean IS NOT NULL\n  AND locname = '$location'\n  AND group_id = 'grp_lakeWorth'\n  AND model = '$model'\n  AND '$model' IN ('tide_nbm', 'tide_blend')\n  AND startdt = (\n    SELECT startdt\n    FROM forecast_data\n    WHERE startdt <= $__timeFrom()\n      AND locname = '$location'\n      AND group_id = 'grp_lakeWorth'\n      AND model = '$model'\n  ORDER BY startdt DESC\n  LIMIT 1)\nORDER BY \"time\"",
           "refId": "A"
         }
       ],
@@ -531,7 +531,7 @@
           "editorMode": "code",
           "format": "table",
           "rawQuery": true,
-          "rawSql": "SELECT\n  timestamp AS \"Date (${__timezone})\",\n  tidemean AS \"Predicted Value\",\n  tideub AS \"Tide Upper Bound\",\n  tidelb AS \"Tide Lower Bound\"\nFROM forecast_data\nWHERE\n  tidemean IS NOT NULL\n  AND locname = '$location'\n  AND group_id = 'grp_lakeWorth'\n  AND model = '$model'\n  AND '$model' NOT IN ('tide_nbm', 'tide_blend')\n  AND $__timeFilter(timestamp)\nUNION ALL\nSELECT\n  forecastdtutc AS \"Date (${__timezone})\",\n  tidemean AS \"Predicted Value\",\n  tideub AS \"Tide Upper Bound\",\n  tidelb AS \"Tide Lower Bound\"\nFROM forecast_data\nWHERE\n  tidemean IS NOT NULL\n  AND locname = '$location'\n  AND group_id = 'grp_lakeWorth'\n  AND model = '$model'\n  AND '$model' IN ('tide_nbm', 'tide_blend')\n  AND startdt = (\n    SELECT MAX(startdt)\n    FROM forecast_data\n    WHERE startdt <= $__timeFrom()\n      AND locname = '$location'\n      AND group_id = 'grp_lakeWorth'\n      AND model = '$model'\n  )\nORDER BY 1",
+          "rawSql": "SELECT\n  timestamp AS \"Date (${__timezone})\",\n  tidemean AS \"Predicted Value\",\n  tideub AS \"Tide Upper Bound\",\n  tidelb AS \"Tide Lower Bound\"\nFROM forecast_data\nWHERE\n  tidemean IS NOT NULL\n  AND locname = '$location'\n  AND group_id = 'grp_lakeWorth'\n  AND model = '$model'\n  AND '$model' NOT IN ('tide_nbm', 'tide_blend')\n  AND $__timeFilter(timestamp)\nUNION ALL\nSELECT\n  forecastdtutc AS \"Date (${__timezone})\",\n  tidemean AS \"Predicted Value\",\n  tideub AS \"Tide Upper Bound\",\n  tidelb AS \"Tide Lower Bound\"\nFROM forecast_data\nWHERE\n  tidemean IS NOT NULL\n  AND locname = '$location'\n  AND group_id = 'grp_lakeWorth'\n  AND model = '$model'\n  AND '$model' IN ('tide_nbm', 'tide_blend')\n  AND startdt = (\n    SELECT startdt\n    FROM forecast_data\n    WHERE startdt <= $__timeFrom()\n      AND locname = '$location'\n      AND group_id = 'grp_lakeWorth'\n      AND model = '$model'\n  ORDER BY startdt DESC\n  LIMIT 1)\nORDER BY 1",
           "refId": "A"
         }
       ],
@@ -556,12 +556,12 @@
           "type": "postgres",
           "uid": "supabase-postgres"
         },
-        "definition": "SELECT DISTINCT model FROM forecast_data WHERE tidemean IS NOT NULL AND group_id = 'grp_lakeWorth' ORDER BY 1",
+        "definition": "WITH RECURSIVE __loose AS (\n  SELECT (SELECT MIN(f.model) FROM forecast_data f WHERE tidemean IS NOT NULL AND f.group_id = 'grp_lakeWorth') AS v\n  UNION ALL\n  SELECT (SELECT MIN(f.model) FROM forecast_data f WHERE tidemean IS NOT NULL AND f.group_id = 'grp_lakeWorth' AND f.model > __loose.v)\n  FROM __loose WHERE __loose.v IS NOT NULL\n)\nSELECT v AS model FROM __loose WHERE v IS NOT NULL ORDER BY 1",
         "hide": 2,
         "includeAll": false,
         "multi": false,
         "name": "model",
-        "query": "SELECT DISTINCT model FROM forecast_data WHERE tidemean IS NOT NULL AND group_id = 'grp_lakeWorth' ORDER BY 1",
+        "query": "WITH RECURSIVE __loose AS (\n  SELECT (SELECT MIN(f.model) FROM forecast_data f WHERE tidemean IS NOT NULL AND f.group_id = 'grp_lakeWorth') AS v\n  UNION ALL\n  SELECT (SELECT MIN(f.model) FROM forecast_data f WHERE tidemean IS NOT NULL AND f.group_id = 'grp_lakeWorth' AND f.model > __loose.v)\n  FROM __loose WHERE __loose.v IS NOT NULL\n)\nSELECT v AS model FROM __loose WHERE v IS NOT NULL ORDER BY 1",
         "refresh": 2,
         "regex": "",
         "sort": 0,
@@ -573,12 +573,12 @@
           "type": "postgres",
           "uid": "supabase-postgres"
         },
-        "definition": "SELECT DISTINCT locname FROM forecast_data WHERE tidemean IS NOT NULL AND group_id = 'grp_lakeWorth' ORDER BY 1",
+        "definition": "WITH RECURSIVE __loose AS (\n  SELECT (SELECT MIN(f.locname) FROM forecast_data f WHERE tidemean IS NOT NULL AND f.group_id = 'grp_lakeWorth') AS v\n  UNION ALL\n  SELECT (SELECT MIN(f.locname) FROM forecast_data f WHERE tidemean IS NOT NULL AND f.group_id = 'grp_lakeWorth' AND f.locname > __loose.v)\n  FROM __loose WHERE __loose.v IS NOT NULL\n)\nSELECT v AS locname FROM __loose WHERE v IS NOT NULL ORDER BY 1",
         "hide": 0,
         "includeAll": false,
         "multi": false,
         "name": "location",
-        "query": "SELECT DISTINCT locname FROM forecast_data WHERE tidemean IS NOT NULL AND group_id = 'grp_lakeWorth' ORDER BY 1",
+        "query": "WITH RECURSIVE __loose AS (\n  SELECT (SELECT MIN(f.locname) FROM forecast_data f WHERE tidemean IS NOT NULL AND f.group_id = 'grp_lakeWorth') AS v\n  UNION ALL\n  SELECT (SELECT MIN(f.locname) FROM forecast_data f WHERE tidemean IS NOT NULL AND f.group_id = 'grp_lakeWorth' AND f.locname > __loose.v)\n  FROM __loose WHERE __loose.v IS NOT NULL\n)\nSELECT v AS locname FROM __loose WHERE v IS NOT NULL ORDER BY 1",
         "refresh": 2,
         "regex": "",
         "sort": 0,

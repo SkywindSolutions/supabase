@@ -886,7 +886,7 @@
           "editorMode": "code",
           "format": "table",
           "rawQuery": true,
-          "rawSql": "WITH selected_run AS (\n  SELECT MAX(startdt) AS startdt\n  FROM forecast_data\n  WHERE startdt <= NOW()::timestamptz\n    AND pot IS NOT NULL\n    AND locname = '$location'\n    AND group_id = 'grp_penobscot'\n    AND model = '$model'\n)\nSELECT\n  pot\nFROM forecast_data\nWHERE\n  pot IS NOT NULL\n  AND locname = '$location'\n  AND group_id = 'grp_penobscot'\n  AND model = '$model'\n  AND startdt = (SELECT startdt FROM selected_run)\nORDER BY timestamp DESC\nLIMIT 1",
+          "rawSql": "WITH selected_run AS (\n  SELECT startdt AS startdt\n  FROM forecast_data\n  WHERE startdt <= NOW()::timestamptz\n    AND pot IS NOT NULL\n    AND locname = '$location'\n    AND group_id = 'grp_penobscot'\n    AND model = '$model'\n  ORDER BY startdt DESC\n  LIMIT 1)\nSELECT\n  pot\nFROM forecast_data\nWHERE\n  pot IS NOT NULL\n  AND locname = '$location'\n  AND group_id = 'grp_penobscot'\n  AND model = '$model'\n  AND startdt = (SELECT startdt FROM selected_run)\nORDER BY timestamp DESC\nLIMIT 1",
           "refId": "A"
         }
       ],
@@ -965,7 +965,7 @@
           "editorMode": "code",
           "format": "table",
           "rawQuery": true,
-          "rawSql": "WITH selected_run AS (\n  SELECT MAX(startdt) AS startdt\n  FROM forecast_data\n  WHERE htsgw IS NOT NULL\n    AND locname = '$location'\n    AND group_id = 'grp_penobscot'\n)\nSELECT\n  ROUND(MAX(htsgw)::numeric, 1) AS value\nFROM forecast_data\nWHERE htsgw IS NOT NULL\n  AND locname = '$location'\n  AND group_id = 'grp_penobscot'\n  AND startdt = (SELECT startdt FROM selected_run)",
+          "rawSql": "WITH selected_run AS (\n  SELECT startdt AS startdt\n  FROM forecast_data\n  WHERE htsgw IS NOT NULL\n    AND locname = '$location'\n    AND group_id = 'grp_penobscot'\n  ORDER BY startdt DESC\n  LIMIT 1)\nSELECT\n  ROUND(MAX(htsgw)::numeric, 1) AS value\nFROM forecast_data\nWHERE htsgw IS NOT NULL\n  AND locname = '$location'\n  AND group_id = 'grp_penobscot'\n  AND startdt = (SELECT startdt FROM selected_run)",
           "refId": "A"
         }
       ],
@@ -1654,12 +1654,12 @@
           "type": "postgres",
           "uid": "supabase-postgres"
         },
-        "definition": "SELECT DISTINCT model FROM forecast_data WHERE windspdmean IS NOT NULL ORDER BY 1",
+        "definition": "WITH RECURSIVE __loose AS (\n  SELECT (SELECT MIN(f.model) FROM forecast_data f WHERE windspdmean IS NOT NULL) AS v\n  UNION ALL\n  SELECT (SELECT MIN(f.model) FROM forecast_data f WHERE windspdmean IS NOT NULL AND f.model > __loose.v)\n  FROM __loose WHERE __loose.v IS NOT NULL\n)\nSELECT v AS model FROM __loose WHERE v IS NOT NULL ORDER BY 1",
         "hide": 2,
         "includeAll": false,
         "multi": false,
         "name": "model",
-        "query": "SELECT DISTINCT model FROM forecast_data WHERE windspdmean IS NOT NULL ORDER BY 1",
+        "query": "WITH RECURSIVE __loose AS (\n  SELECT (SELECT MIN(f.model) FROM forecast_data f WHERE windspdmean IS NOT NULL) AS v\n  UNION ALL\n  SELECT (SELECT MIN(f.model) FROM forecast_data f WHERE windspdmean IS NOT NULL AND f.model > __loose.v)\n  FROM __loose WHERE __loose.v IS NOT NULL\n)\nSELECT v AS model FROM __loose WHERE v IS NOT NULL ORDER BY 1",
         "refresh": 2,
         "regex": "",
         "sort": 0,
@@ -1696,13 +1696,13 @@
           "type": "postgres",
           "uid": "supabase-postgres"
         },
-        "definition": "SELECT DISTINCT COALESCE(height_m, 10) AS height_m FROM forecast_data WHERE windspdmean IS NOT NULL AND locname = '$location' AND group_id = 'grp_penobscot' ORDER BY height_m ASC",
+        "definition": "WITH RECURSIVE __h AS (\n  SELECT (SELECT MIN(f.height_m) FROM forecast_data f WHERE (windspdmean IS NOT NULL AND locname = '$location' AND group_id = 'grp_penobscot') AND f.height_m IS NOT NULL) AS v\n  UNION ALL\n  SELECT (SELECT MIN(f.height_m) FROM forecast_data f WHERE (windspdmean IS NOT NULL AND locname = '$location' AND group_id = 'grp_penobscot') AND f.height_m IS NOT NULL AND f.height_m > __h.v)\n  FROM __h WHERE __h.v IS NOT NULL\n), __vals AS (\n  SELECT v AS height_m FROM __h WHERE v IS NOT NULL\n  UNION\n  SELECT 10 AS height_m WHERE EXISTS (SELECT 1 FROM forecast_data f WHERE (windspdmean IS NOT NULL AND locname = '$location' AND group_id = 'grp_penobscot') AND f.height_m IS NULL)\n)\nSELECT height_m FROM __vals ORDER BY 1",
         "hide": 2,
         "includeAll": true,
         "multi": true,
         "name": "height_m",
         "options": [],
-        "query": "SELECT DISTINCT COALESCE(height_m, 10) AS height_m FROM forecast_data WHERE windspdmean IS NOT NULL AND locname = '$location' AND group_id = 'grp_penobscot' ORDER BY height_m ASC",
+        "query": "WITH RECURSIVE __h AS (\n  SELECT (SELECT MIN(f.height_m) FROM forecast_data f WHERE (windspdmean IS NOT NULL AND locname = '$location' AND group_id = 'grp_penobscot') AND f.height_m IS NOT NULL) AS v\n  UNION ALL\n  SELECT (SELECT MIN(f.height_m) FROM forecast_data f WHERE (windspdmean IS NOT NULL AND locname = '$location' AND group_id = 'grp_penobscot') AND f.height_m IS NOT NULL AND f.height_m > __h.v)\n  FROM __h WHERE __h.v IS NOT NULL\n), __vals AS (\n  SELECT v AS height_m FROM __h WHERE v IS NOT NULL\n  UNION\n  SELECT 10 AS height_m WHERE EXISTS (SELECT 1 FROM forecast_data f WHERE (windspdmean IS NOT NULL AND locname = '$location' AND group_id = 'grp_penobscot') AND f.height_m IS NULL)\n)\nSELECT height_m FROM __vals ORDER BY 1",
         "refresh": 2,
         "regex": "",
         "sort": 1,

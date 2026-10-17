@@ -50,6 +50,18 @@ providers:
   # provisioned and will not appear in the Grafana folder.
   # ----------------------------------------------------------------
 
+  # Boynton Beach Forecasts (tide)
+  - name: Boynton Beach Forecasts
+    orgId: 1
+    folder: Boynton Beach Forecasts
+    folderUid: cust-grp-boynton
+    type: file
+    disableDeletion: false
+    editable: false
+    updateIntervalSeconds: 30
+    options:
+      path: /etc/grafana/provisioning/dashboards/groups/grp_boynton
+
   # Carnival Forecasts (tide, tide_wind, wind)
   - name: Carnival Forecasts
     orgId: 1
@@ -61,6 +73,18 @@ providers:
     updateIntervalSeconds: 30
     options:
       path: /etc/grafana/provisioning/dashboards/groups/grp_carnival
+
+  # Charleston Forecasts (tide, visibility)
+  - name: Charleston Forecasts
+    orgId: 1
+    folder: Charleston Forecasts
+    folderUid: cust-grp-charleston
+    type: file
+    disableDeletion: false
+    editable: false
+    updateIntervalSeconds: 30
+    options:
+      path: /etc/grafana/provisioning/dashboards/groups/grp_charleston
 
   # Chatham Forecasts (tide)
   - name: Chatham Forecasts
@@ -98,6 +122,42 @@ providers:
     options:
       path: /etc/grafana/provisioning/dashboards/groups/grp_corpuschristi
 
+  # Gator Forecasts (tide, wind)
+  - name: Gator Forecasts
+    orgId: 1
+    folder: Gator Forecasts
+    folderUid: cust-grp-gator
+    type: file
+    disableDeletion: false
+    editable: false
+    updateIntervalSeconds: 30
+    options:
+      path: /etc/grafana/provisioning/dashboards/groups/grp_gator
+
+  # Hail Forecasts (hail demo)
+  - name: Hail Forecasts
+    orgId: 1
+    folder: Hail Forecasts
+    folderUid: cust-grp-hail
+    type: file
+    disableDeletion: false
+    editable: false
+    updateIntervalSeconds: 30
+    options:
+      path: /etc/grafana/provisioning/dashboards/groups/grp_hail
+
+  # Hertz Forecasts (hail, wind, tide)
+  - name: Hertz Forecasts
+    orgId: 1
+    folder: Hertz Forecasts
+    folderUid: cust-grp-hertz
+    type: file
+    disableDeletion: false
+    editable: false
+    updateIntervalSeconds: 30
+    options:
+      path: /etc/grafana/provisioning/dashboards/groups/grp_hertz
+
   # Lake Worth Forecasts (tide)
   - name: Lake Worth Forecasts
     orgId: 1
@@ -109,6 +169,18 @@ providers:
     updateIntervalSeconds: 30
     options:
       path: /etc/grafana/provisioning/dashboards/groups/grp_lakeWorth
+
+  # Manson Forecasts (wind, tide, wind_tide)
+  - name: Manson Forecasts
+    orgId: 1
+    folder: Manson Forecasts
+    folderUid: cust-grp-manson
+    type: file
+    disableDeletion: false
+    editable: false
+    updateIntervalSeconds: 30
+    options:
+      path: /etc/grafana/provisioning/dashboards/groups/grp_manson
 
   # Mobile Bay Forecasts (visibility, wind, wind_visibility)
   - name: Mobile Bay Forecasts
@@ -193,51 +265,3 @@ providers:
     updateIntervalSeconds: 30
     options:
       path: /etc/grafana/provisioning/dashboards/groups/grp_ssamarine
-
-  # Hail Forecasts (hail demo)
-  - name: Hail Forecasts
-    orgId: 1
-    folder: Hail Forecasts
-    folderUid: cust-grp-hail
-    type: file
-    disableDeletion: false
-    editable: false
-    updateIntervalSeconds: 30
-    options:
-      path: /etc/grafana/provisioning/dashboards/groups/grp_hail
-
-  # Hertz Forecasts (hail, wind, tide)
-  - name: Hertz Forecasts
-    orgId: 1
-    folder: Hertz Forecasts
-    folderUid: cust-grp-hertz
-    type: file
-    disableDeletion: false
-    editable: false
-    updateIntervalSeconds: 30
-    options:
-      path: /etc/grafana/provisioning/dashboards/groups/grp_hertz
-
-  # Gator Forecasts (tide, wind)
-  - name: Gator Forecasts
-    orgId: 1
-    folder: Gator Forecasts
-    folderUid: cust-grp-gator
-    type: file
-    disableDeletion: false
-    editable: false
-    updateIntervalSeconds: 30
-    options:
-      path: /etc/grafana/provisioning/dashboards/groups/grp_gator
-
-  # Manson Forecasts (wind, tide, wind_tide)
-  - name: Manson Forecasts
-    orgId: 1
-    folder: Manson Forecasts
-    folderUid: cust-grp-manson
-    type: file
-    disableDeletion: false
-    editable: false
-    updateIntervalSeconds: 30
-    options:
-      path: /etc/grafana/provisioning/dashboards/groups/grp_manson

@@ -15,7 +15,7 @@
       }
     ]
   },
-  "description": "Public-facing 7-day tide forecast for Port Richey. Static dashboard for external sharing; location, model, and datum are hard-coded because Grafana public dashboards do not support variables.",
+  "description": "Public-facing 7-day wind and tide forecast for Port Richey. Static dashboard for external sharing; location, model, height, datum and timezone are hard-coded because Grafana public dashboards do not support variables.",
   "editable": false,
   "fiscalYearStartMonth": 0,
   "graphTooltip": 1,
@@ -23,10 +23,1477 @@
   "links": [],
   "panels": [
     {
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "id": 900,
+      "panels": [],
+      "title": "Wind",
+      "type": "row"
+    },
+    {
       "datasource": {
         "type": "postgres",
         "uid": "supabase-postgres"
       },
+      "description": "Wind speed forecast with predicted wind direction on the right y-axis.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "Wind Speed (kt)",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "auto",
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          },
+          "unit": "velocityknot"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "windspdmean"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Predicted Wind Speed"
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "solid"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "windspdub"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Wind Speed (upper bound)"
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "dash": [
+                    10,
+                    10
+                  ],
+                  "fill": "dash"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "custom.fillBelowTo",
+                "value": "windspdlb"
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 10
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "windspdlb"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Wind Speed (lower bound)"
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "dash": [
+                    10,
+                    10
+                  ],
+                  "fill": "dash"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "winddirmean"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Predicted Wind Direction"
+              },
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "max",
+                "value": 360
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "right"
+              },
+              {
+                "id": "custom.axisLabel",
+                "value": "Direction"
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "dash": [
+                    6,
+                    6
+                  ],
+                  "fill": "dash"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "auto"
+              },
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": false,
+                  "tooltip": true,
+                  "viz": false
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 0,
+                      "to": 25,
+                      "result": {
+                        "text": "N"
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 25,
+                      "to": 75,
+                      "result": {
+                        "text": "NE"
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 75,
+                      "to": 125,
+                      "result": {
+                        "text": "E"
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 125,
+                      "to": 175,
+                      "result": {
+                        "text": "SE"
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 175,
+                      "to": 225,
+                      "result": {
+                        "text": "S"
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 225,
+                      "to": 275,
+                      "result": {
+                        "text": "SW"
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 275,
+                      "to": 325,
+                      "result": {
+                        "text": "W"
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 325,
+                      "to": 360,
+                      "result": {
+                        "text": "NW"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "winddirmean_sm1"
+            },
+            "properties": [
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "max",
+                "value": 360
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "right"
+              },
+              {
+                "id": "custom.axisLabel",
+                "value": "Direction"
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "dash": [
+                    6,
+                    6
+                  ],
+                  "fill": "dash"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "auto"
+              },
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": true,
+                  "tooltip": true,
+                  "viz": false
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 0,
+                      "to": 25,
+                      "result": {
+                        "text": "N"
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 25,
+                      "to": 75,
+                      "result": {
+                        "text": "NE"
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 75,
+                      "to": 125,
+                      "result": {
+                        "text": "E"
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 125,
+                      "to": 175,
+                      "result": {
+                        "text": "SE"
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 175,
+                      "to": 225,
+                      "result": {
+                        "text": "S"
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 225,
+                      "to": 275,
+                      "result": {
+                        "text": "SW"
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 275,
+                      "to": 325,
+                      "result": {
+                        "text": "W"
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 325,
+                      "to": 360,
+                      "result": {
+                        "text": "NW"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "winddirmean_sp1"
+            },
+            "properties": [
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "max",
+                "value": 360
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "right"
+              },
+              {
+                "id": "custom.axisLabel",
+                "value": "Direction"
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "dash": [
+                    6,
+                    6
+                  ],
+                  "fill": "dash"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "auto"
+              },
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": true,
+                  "tooltip": true,
+                  "viz": false
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 0,
+                      "to": 25,
+                      "result": {
+                        "text": "N"
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 25,
+                      "to": 75,
+                      "result": {
+                        "text": "NE"
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 75,
+                      "to": 125,
+                      "result": {
+                        "text": "E"
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 125,
+                      "to": 175,
+                      "result": {
+                        "text": "SE"
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 175,
+                      "to": 225,
+                      "result": {
+                        "text": "S"
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 225,
+                      "to": 275,
+                      "result": {
+                        "text": "SW"
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 275,
+                      "to": 325,
+                      "result": {
+                        "text": "W"
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 325,
+                      "to": 360,
+                      "result": {
+                        "text": "NW"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "winddir_tooltip"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Predicted Wind Direction"
+              },
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "max",
+                "value": 360
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "hidden"
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 0
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              },
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": true,
+                  "tooltip": false,
+                  "viz": false
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 0,
+                      "to": 25,
+                      "result": {
+                        "text": "N"
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 25,
+                      "to": 75,
+                      "result": {
+                        "text": "NE"
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 75,
+                      "to": 125,
+                      "result": {
+                        "text": "E"
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 125,
+                      "to": 175,
+                      "result": {
+                        "text": "SE"
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 175,
+                      "to": 225,
+                      "result": {
+                        "text": "S"
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 225,
+                      "to": 275,
+                      "result": {
+                        "text": "SW"
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 275,
+                      "to": 325,
+                      "result": {
+                        "text": "W"
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 325,
+                      "to": 360,
+                      "result": {
+                        "text": "NW"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 12,
+        "w": 18,
+        "x": 0,
+        "y": 1
+      },
+      "id": 1,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "supabase-postgres"
+          },
+          "editorMode": "code",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "WITH src AS (\n  SELECT\n    forecastdtutc AS \"time\",\n    windspdmean AS windspdmean,\n    windspdlb AS windspdlb,\n    windspdub AS windspdub,\n    winddirmean\n  FROM forecast_data\n  WHERE\n    windspdmean IS NOT NULL\n    AND locname = 'Port Richey'\n    AND group_id = 'grp_portrichey'\n    AND model = 'wind_nbm'\n    AND (height_m = 10 OR (height_m IS NULL AND 10 = 10))\n    AND startdt = (\n      SELECT s.startdt FROM (\n        SELECT DISTINCT startdt\n        FROM forecast_data\n        WHERE startdt <= $__timeFrom()\n          AND locname = 'Port Richey'\n          AND group_id = 'grp_portrichey'\n          AND model = 'wind_nbm'\n          AND (height_m = 10 OR (height_m IS NULL AND 10 = 10))\n          AND windspdmean IS NOT NULL\n        ORDER BY startdt DESC\n        LIMIT 3\n      ) s\n      ORDER BY ((\n        SELECT MAX(forecastdtutc) FROM forecast_data\n        WHERE group_id = 'grp_portrichey'\n          AND model = 'wind_nbm'\n          AND locname = 'Port Richey'\n          AND startdt = s.startdt\n          AND (height_m = 10 OR (height_m IS NULL AND 10 = 10))\n          AND windspdmean IS NOT NULL\n      ) >= $__timeTo()) DESC,\n      s.startdt DESC\n      LIMIT 1\n    )\n)\nSELECT\n  src.\"time\",\n  src.windspdmean,\n  src.windspdlb,\n  src.windspdub,\n  w.v1_s0 AS winddirmean,\n  w.v1_sm1 AS winddirmean_sm1,\n  w.v1_sp1 AS winddirmean_sp1,\n  (MOD(MOD(src.winddirmean::numeric, 360) + 360, 360))::float AS winddir_tooltip\nFROM src\nJOIN public.fn_wrap_directions(\n  (SELECT array_agg(\"time\" ORDER BY \"time\") FROM src),\n  (SELECT array_agg(winddirmean ORDER BY \"time\") FROM src)\n) w USING (\"time\")\nORDER BY src.\"time\"",
+          "refId": "A"
+        }
+      ],
+      "title": "Wind Forecast",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "postgres",
+        "uid": "supabase-postgres"
+      },
+      "description": "Current local time at the forecast location.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "none"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "time:MM-DD h:mm A"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 3,
+        "w": 6,
+        "x": 18,
+        "y": 1
+      },
+      "id": 100,
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value",
+        "text": {
+          "valueSize": 20
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "supabase-postgres"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT\n  EXTRACT(EPOCH FROM NOW() AT TIME ZONE 'America/New_York' AT TIME ZONE 'UTC') * 1000 AS current_time",
+          "refId": "A"
+        }
+      ],
+      "title": "Current Time",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "postgres",
+        "uid": "supabase-postgres"
+      },
+      "description": "Most recent speed.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 15
+              },
+              {
+                "color": "red",
+                "value": 25
+              }
+            ]
+          },
+          "unit": "velocityknot"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "windspd"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Wind Speed"
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 3,
+        "w": 3,
+        "x": 18,
+        "y": 4
+      },
+      "id": 2,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value",
+        "text": {
+          "valueSize": 26
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "supabase-postgres"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT\n  windspdmean AS windspd\nFROM forecast_data\nWHERE\n  windspdmean IS NOT NULL\n  AND locname = 'Port Richey'\n  AND group_id = 'grp_portrichey'\n  AND model = 'wind_nbm'\n  AND (height_m = 10 OR (height_m IS NULL AND 10 = 10))\n  AND timestamp <= NOW()::TIMESTAMPTZ\nORDER BY timestamp DESC, startdt DESC NULLS LAST\nLIMIT 1",
+          "refId": "A"
+        }
+      ],
+      "title": "Wind Speed",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "postgres",
+        "uid": "supabase-postgres"
+      },
+      "description": "Most recent direction.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [
+            {
+              "type": "range",
+              "options": {
+                "from": 0,
+                "to": 11.25,
+                "result": {
+                  "text": "N"
+                }
+              }
+            },
+            {
+              "type": "range",
+              "options": {
+                "from": 11.25,
+                "to": 33.75,
+                "result": {
+                  "text": "NNE"
+                }
+              }
+            },
+            {
+              "type": "range",
+              "options": {
+                "from": 33.75,
+                "to": 56.25,
+                "result": {
+                  "text": "NE"
+                }
+              }
+            },
+            {
+              "type": "range",
+              "options": {
+                "from": 56.25,
+                "to": 78.75,
+                "result": {
+                  "text": "ENE"
+                }
+              }
+            },
+            {
+              "type": "range",
+              "options": {
+                "from": 78.75,
+                "to": 101.25,
+                "result": {
+                  "text": "E"
+                }
+              }
+            },
+            {
+              "type": "range",
+              "options": {
+                "from": 101.25,
+                "to": 123.75,
+                "result": {
+                  "text": "ESE"
+                }
+              }
+            },
+            {
+              "type": "range",
+              "options": {
+                "from": 123.75,
+                "to": 146.25,
+                "result": {
+                  "text": "SE"
+                }
+              }
+            },
+            {
+              "type": "range",
+              "options": {
+                "from": 146.25,
+                "to": 168.75,
+                "result": {
+                  "text": "SSE"
+                }
+              }
+            },
+            {
+              "type": "range",
+              "options": {
+                "from": 168.75,
+                "to": 191.25,
+                "result": {
+                  "text": "S"
+                }
+              }
+            },
+            {
+              "type": "range",
+              "options": {
+                "from": 191.25,
+                "to": 213.75,
+                "result": {
+                  "text": "SSW"
+                }
+              }
+            },
+            {
+              "type": "range",
+              "options": {
+                "from": 213.75,
+                "to": 236.25,
+                "result": {
+                  "text": "SW"
+                }
+              }
+            },
+            {
+              "type": "range",
+              "options": {
+                "from": 236.25,
+                "to": 258.75,
+                "result": {
+                  "text": "WSW"
+                }
+              }
+            },
+            {
+              "type": "range",
+              "options": {
+                "from": 258.75,
+                "to": 281.25,
+                "result": {
+                  "text": "W"
+                }
+              }
+            },
+            {
+              "type": "range",
+              "options": {
+                "from": 281.25,
+                "to": 303.75,
+                "result": {
+                  "text": "WNW"
+                }
+              }
+            },
+            {
+              "type": "range",
+              "options": {
+                "from": 303.75,
+                "to": 326.25,
+                "result": {
+                  "text": "NW"
+                }
+              }
+            },
+            {
+              "type": "range",
+              "options": {
+                "from": 326.25,
+                "to": 348.75,
+                "result": {
+                  "text": "NNW"
+                }
+              }
+            },
+            {
+              "type": "range",
+              "options": {
+                "from": 348.75,
+                "to": 360,
+                "result": {
+                  "text": "N"
+                }
+              }
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "degree"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "winddirmean"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Direction"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 3,
+        "w": 3,
+        "x": 18,
+        "y": 7
+      },
+      "id": 101,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value",
+        "text": {
+          "valueSize": 34
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "supabase-postgres"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT\n  (MOD(MOD(winddirmean::numeric, 360) + 360, 360))::float AS winddirmean\nFROM forecast_data\nWHERE\n  windspdmean IS NOT NULL\n  AND locname = 'Port Richey'\n  AND group_id = 'grp_portrichey'\n  AND model = 'wind_nbm'\n  AND (height_m = 10 OR (height_m IS NULL AND 10 = 10))\n  AND timestamp <= NOW()::TIMESTAMPTZ\nORDER BY timestamp DESC, startdt DESC NULLS LAST\nLIMIT 1",
+          "refId": "A"
+        }
+      ],
+      "title": "Direction",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "postgres",
+        "uid": "supabase-postgres"
+      },
+      "description": "Most recent gusts.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 15
+              },
+              {
+                "color": "red",
+                "value": 25
+              }
+            ]
+          },
+          "unit": "velocityknot"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "gust"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Gusts"
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 3,
+        "w": 3,
+        "x": 21,
+        "y": 4
+      },
+      "id": 102,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value",
+        "text": {
+          "valueSize": 34
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "supabase-postgres"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT\n  windspdub AS gust\nFROM forecast_data\nWHERE\n  windspdub IS NOT NULL\n  AND locname = 'Port Richey'\n  AND group_id = 'grp_portrichey'\n  AND model = 'wind_nbm'\n  AND (height_m = 10 OR (height_m IS NULL AND 10 = 10))\n  AND timestamp <= NOW()::TIMESTAMPTZ\nORDER BY timestamp DESC, startdt DESC NULLS LAST\nLIMIT 1",
+          "refId": "A"
+        }
+      ],
+      "title": "Gusts",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "postgres",
+        "uid": "supabase-postgres"
+      },
+      "description": "Maximum probability of lightning (thunderstorm) in the next 24 hours.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 0.25
+              },
+              {
+                "color": "orange",
+                "value": 0.5
+              },
+              {
+                "color": "red",
+                "value": 0.75
+              }
+            ]
+          },
+          "unit": "percentunit"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "pot"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Lightning Prob"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 3,
+        "w": 3,
+        "x": 21,
+        "y": 7
+      },
+      "id": 103,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value",
+        "text": {
+          "valueSize": 26
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "supabase-postgres"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT\n  MAX(pot) AS pot\nFROM forecast_data\nWHERE\n  pot IS NOT NULL\n  AND locname = 'Port Richey'\n  AND group_id = 'grp_portrichey'\n  AND model = 'wind_nbm'\n  AND $__timeFilter(timestamp)",
+          "refId": "A"
+        }
+      ],
+      "title": "Max Prob of Thunderstorms (24h)",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "postgres",
+        "uid": "supabase-postgres"
+      },
+      "description": "Time of maximum lightning probability.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "none"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "time:MM-DD h:mm A"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "peak_time"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Peak Prob Time"
+              },
+              {
+                "id": "unit",
+                "value": "time:MM-DD h:mm A"
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 3,
+        "w": 6,
+        "x": 18,
+        "y": 10
+      },
+      "id": 107,
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value",
+        "text": {
+          "valueSize": 20
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "supabase-postgres"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT\n  EXTRACT(EPOCH FROM timestamp) * 1000 AS peak_time\nFROM forecast_data\nWHERE\n  pot IS NOT NULL\n  AND locname = 'Port Richey'\n  AND group_id = 'grp_portrichey'\n  AND model = 'wind_nbm'\n  AND $__timeFilter(timestamp)\nORDER BY pot DESC\nLIMIT 1",
+          "refId": "A"
+        }
+      ],
+      "title": "Peak Prob Time",
+      "type": "stat"
+    },
+    {
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 13
+      },
+      "id": 902,
+      "panels": [],
+      "title": "Tide Forecast",
+      "type": "row"
+    },
+    {
+      "datasource": {
+        "type": "postgres",
+        "uid": "supabase-postgres"
+      },
+      "description": "Tide height forecast with upper/lower bounds for the selected location.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -72,10 +1539,6 @@
               {
                 "color": "green",
                 "value": null
-              },
-              {
-                "color": "red",
-                "value": 80
               }
             ]
           },
@@ -85,7 +1548,7 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "tidemean"
+              "options": "tidemean_display"
             },
             "properties": [
               {
@@ -118,7 +1581,7 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "tideub"
+              "options": "tideub_display"
             },
             "properties": [
               {
@@ -148,18 +1611,22 @@
               },
               {
                 "id": "custom.fillBelowTo",
-                "value": "tidelb"
+                "value": "tidelb_display"
               },
               {
                 "id": "custom.fillOpacity",
                 "value": 10
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
               }
             ]
           },
           {
             "matcher": {
               "id": "byName",
-              "options": "tidelb"
+              "options": "tidelb_display"
             },
             "properties": [
               {
@@ -190,6 +1657,22 @@
               {
                 "id": "custom.fillOpacity",
                 "value": 0
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byType",
+              "options": "time"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "time:   M/D h A   "
               }
             ]
           }
@@ -199,9 +1682,9 @@
         "h": 12,
         "w": 24,
         "x": 0,
-        "y": 0
+        "y": 14
       },
-      "id": 1,
+      "id": 10,
       "options": {
         "legend": {
           "calcs": [],
@@ -223,7 +1706,7 @@
           "editorMode": "code",
           "format": "time_series",
           "rawQuery": true,
-          "rawSql": "SELECT\n  forecastdtutc AS \"time\",\n  tidemean,\n  tidelb,\n  tideub\nFROM forecast_data\nWHERE\n  tidemean IS NOT NULL\n  AND locname = 'Port Richey'\n  AND group_id = 'grp_portrichey'\n  AND model = 'tide_blend'\n  AND startdt = (\n    SELECT MAX(startdt)\n    FROM forecast_data\n    WHERE startdt <= $__timeFrom()\n      AND locname = 'Port Richey'\n      AND group_id = 'grp_portrichey'\n      AND model = 'tide_blend'\n  )\nORDER BY \"time\"",
+          "rawSql": "SELECT\n  forecastdtutc AS \"time\",\n  tidemean_display,\n  tideub_display,\n  tidelb_display\nFROM public.v_forecast_data_display\nWHERE\n  tidemean_display IS NOT NULL\n  AND locname = 'Port Richey'\n  AND group_id = 'grp_portrichey'\n  AND model = 'tide_blend'\n  AND startdt = (\n    SELECT s.startdt FROM (\n      SELECT DISTINCT startdt\n      FROM forecast_data\n      WHERE startdt <= $__timeFrom()\n        AND locname = 'Port Richey'\n        AND group_id = 'grp_portrichey'\n        AND model = 'tide_blend'\n        AND tidemean IS NOT NULL\n      ORDER BY startdt DESC\n      LIMIT 24\n    ) s\n    WHERE (\n      SELECT MAX(forecastdtutc) FROM forecast_data\n      WHERE group_id = 'grp_portrichey'\n        AND model = 'tide_blend'\n        AND locname = 'Port Richey'\n        AND startdt = s.startdt\n        AND tidemean IS NOT NULL\n    ) >= $__timeTo()\n    ORDER BY s.startdt DESC\n    LIMIT 1\n  )\nORDER BY 1",
           "refId": "A"
         }
       ],
@@ -235,6 +1718,7 @@
         "type": "postgres",
         "uid": "supabase-postgres"
       },
+      "description": "Current tide height at the selected location.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -256,15 +1740,28 @@
           },
           "unit": "lengthft"
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "tidemean_display"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Current Tide"
+              }
+            ]
+          }
+        ]
       },
       "gridPos": {
         "h": 9,
-        "w": 6,
-        "x": 18,
-        "y": 12
+        "w": 4,
+        "x": 20,
+        "y": 26
       },
-      "id": 2,
+      "id": 13,
       "options": {
         "colorMode": "background",
         "graphMode": "none",
@@ -277,7 +1774,10 @@
           "fields": "",
           "values": false
         },
-        "textMode": "auto"
+        "textMode": "value",
+        "text": {
+          "valueSize": 28
+        }
       },
       "targets": [
         {
@@ -286,9 +1786,9 @@
             "uid": "supabase-postgres"
           },
           "editorMode": "code",
-          "format": "time_series",
+          "format": "table",
           "rawQuery": true,
-          "rawSql": "WITH nearest_points AS (\n  SELECT\n    forecastdtutc AS timestamp,\n    tidemean,\n    LEAD(forecastdtutc) OVER (ORDER BY forecastdtutc) AS next_timestamp,\n    LEAD(tidemean) OVER (ORDER BY forecastdtutc) AS next_tidemean\n  FROM forecast_data\n  WHERE\n    tidemean IS NOT NULL\n    AND locname = 'Port Richey'\n    AND group_id = 'grp_portrichey'\n    AND model = 'tide_blend'\n    AND startdt = (\n      SELECT MAX(startdt)\n      FROM forecast_data\n      WHERE startdt <= NOW()::TIMESTAMPTZ\n        AND locname = 'Port Richey'\n        AND group_id = 'grp_portrichey'\n        AND model = 'tide_blend'\n    )\n  ORDER BY forecastdtutc\n)\nSELECT\n  NOW()::TIMESTAMPTZ AS \"time\",\n  CASE\n    WHEN next_timestamp IS NULL THEN tidemean\n    WHEN NOW()::TIMESTAMPTZ >= next_timestamp THEN next_tidemean\n    ELSE tidemean + (next_tidemean - tidemean) * EXTRACT(EPOCH FROM (NOW()::TIMESTAMPTZ - timestamp)) / NULLIF(EXTRACT(EPOCH FROM (next_timestamp - timestamp)), 0)\n  END AS tidemean\nFROM nearest_points\nWHERE timestamp <= NOW()::TIMESTAMPTZ\nORDER BY timestamp DESC\nLIMIT 1",
+          "rawSql": "WITH latest_run AS (\n  SELECT s.startdt AS max_startdt FROM (\n    SELECT DISTINCT startdt\n    FROM forecast_data\n    WHERE startdt <= $__timeFrom()\n      AND group_id = 'grp_portrichey'\n      AND model = 'tide_blend'\n      AND tidemean IS NOT NULL\n    ORDER BY startdt DESC\n    LIMIT 24\n  ) s\n  WHERE (\n    SELECT MAX(forecastdtutc) FROM forecast_data\n    WHERE group_id = 'grp_portrichey'\n      AND model = 'tide_blend'\n      AND startdt = s.startdt\n      AND tidemean IS NOT NULL\n  ) >= $__timeTo()\n  AND (\n    SELECT MIN(forecastdtutc) FROM forecast_data\n    WHERE group_id = 'grp_portrichey'\n      AND model = 'tide_blend'\n      AND startdt = s.startdt\n      AND tidemean IS NOT NULL\n  ) <= s.startdt + INTERVAL '24 hours'\n  ORDER BY s.startdt DESC\n  LIMIT 1\n), before_pt AS (\n  SELECT timestamp, tidemean_display\n  FROM public.v_forecast_data_display\n  WHERE tidemean_display IS NOT NULL\n    AND locname = 'Port Richey'\n    AND group_id = 'grp_portrichey'\n    AND model = 'tide_blend'\n    AND startdt = (SELECT max_startdt FROM latest_run)\n    AND timestamp <= NOW()::TIMESTAMPTZ\n  ORDER BY timestamp DESC\n  LIMIT 1\n), after_pt AS (\n  SELECT timestamp, tidemean_display\n  FROM public.v_forecast_data_display\n  WHERE tidemean_display IS NOT NULL\n    AND locname = 'Port Richey'\n    AND group_id = 'grp_portrichey'\n    AND model = 'tide_blend'\n    AND startdt = (SELECT max_startdt FROM latest_run)\n    AND timestamp > NOW()::TIMESTAMPTZ\n  ORDER BY timestamp ASC\n  LIMIT 1\n)\nSELECT\n  CASE\n    WHEN b.timestamp IS NOT NULL AND a.timestamp IS NOT NULL\n      THEN b.tidemean_display + (a.tidemean_display - b.tidemean_display)\n        * EXTRACT(EPOCH FROM (NOW()::TIMESTAMPTZ - b.timestamp))\n        / NULLIF(EXTRACT(EPOCH FROM (a.timestamp - b.timestamp)), 0)\n    ELSE COALESCE(b.tidemean_display, a.tidemean_display)\n  END AS tidemean_display\nFROM (SELECT 1) _\nLEFT JOIN before_pt b ON true\nLEFT JOIN after_pt a ON true",
           "refId": "A"
         }
       ],
@@ -300,7 +1800,6 @@
         "type": "postgres",
         "uid": "supabase-postgres"
       },
-      "description": "Tabular view of the full forecast shown in the tide chart.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -378,11 +1877,11 @@
       },
       "gridPos": {
         "h": 9,
-        "w": 18,
+        "w": 20,
         "x": 0,
-        "y": 12
+        "y": 26
       },
-      "id": 6,
+      "id": 12,
       "options": {
         "cellHeight": "sm",
         "footer": {
@@ -404,7 +1903,7 @@
           "editorMode": "code",
           "format": "table",
           "rawQuery": true,
-          "rawSql": "SELECT\n  forecastdtutc AS \"Date (America/New_York)\",\n  tidemean AS \"Predicted Value\",\n  tideub AS \"Tide Upper Bound\",\n  tidelb AS \"Tide Lower Bound\"\nFROM forecast_data\nWHERE\n  tidemean IS NOT NULL\n  AND locname = 'Port Richey'\n  AND group_id = 'grp_portrichey'\n  AND model = 'tide_blend'\n  AND startdt = (\n    SELECT MAX(startdt)\n    FROM forecast_data\n    WHERE startdt <= $__timeFrom()\n      AND locname = 'Port Richey'\n      AND group_id = 'grp_portrichey'\n      AND model = 'tide_blend'\n  )\nORDER BY 1",
+          "rawSql": "SELECT\n  forecastdtutc AS \"Date (America/New_York)\",\n  tidemean_display AS \"Predicted Value\",\n  tideub_display AS \"Tide Upper Bound\",\n  tidelb_display AS \"Tide Lower Bound\"\nFROM public.v_forecast_data_display\nWHERE\n  tidemean_display IS NOT NULL\n  AND locname = 'Port Richey'\n  AND group_id = 'grp_portrichey'\n  AND model = 'tide_blend'\n  AND startdt = (\n    SELECT s.startdt FROM (\n      SELECT DISTINCT startdt\n      FROM forecast_data\n      WHERE startdt <= $__timeFrom()\n        AND locname = 'Port Richey'\n        AND group_id = 'grp_portrichey'\n        AND model = 'tide_blend'\n        AND tidemean IS NOT NULL\n      ORDER BY startdt DESC\n      LIMIT 24\n    ) s\n    WHERE (\n      SELECT MAX(forecastdtutc) FROM forecast_data\n      WHERE group_id = 'grp_portrichey'\n        AND model = 'tide_blend'\n        AND locname = 'Port Richey'\n        AND startdt = s.startdt\n        AND tidemean IS NOT NULL\n    ) >= $__timeTo()\n    AND (\n      SELECT MIN(forecastdtutc) FROM forecast_data\n      WHERE group_id = 'grp_portrichey'\n        AND model = 'tide_blend'\n        AND locname = 'Port Richey'\n        AND startdt = s.startdt\n        AND tidemean IS NOT NULL\n    ) <= s.startdt + INTERVAL '24 hours'\n    ORDER BY s.startdt DESC\n    LIMIT 1\n  )\nORDER BY 1",
           "refId": "A"
         }
       ],
@@ -416,6 +1915,7 @@
   "schemaVersion": 39,
   "tags": [
     "public",
+    "wind",
     "tide",
     "portrichey"
   ],
@@ -427,8 +1927,8 @@
     "to": "now+7d"
   },
   "timepicker": {},
-  "timezone": "browser",
-  "title": "Port Richey Public Tide Forecast",
+  "timezone": "America/New_York",
+  "title": "Port Richey Public Wind & Tide Forecast",
   "uid": "public-port-richey-tide",
   "version": 1,
   "weekStart": ""

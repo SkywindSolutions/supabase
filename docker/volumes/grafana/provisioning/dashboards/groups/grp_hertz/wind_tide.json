@@ -562,14 +562,6 @@
                 "value": "Predicted Wind Direction"
               },
               {
-                "id": "unit",
-                "value": "degree"
-              },
-              {
-                "id": "decimals",
-                "value": 0
-              },
-              {
                 "id": "min",
                 "value": 0
               },
@@ -603,6 +595,61 @@
                   "tooltip": false,
                   "viz": false
                 }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 0,
+                      "to": 45,
+                      "result": {
+                        "text": "N"
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 45,
+                      "to": 135,
+                      "result": {
+                        "text": "E"
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 135,
+                      "to": 225,
+                      "result": {
+                        "text": "S"
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 225,
+                      "to": 315,
+                      "result": {
+                        "text": "W"
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 315,
+                      "to": 360,
+                      "result": {
+                        "text": "N"
+                      }
+                    }
+                  }
+                ]
               }
             ]
           }
@@ -1228,7 +1275,7 @@
           "editorMode": "code",
           "format": "table",
           "rawQuery": true,
-          "rawSql": "WITH selected_run AS (\n  SELECT MAX(startdt) AS startdt\n  FROM forecast_data\n  WHERE startdt <= NOW()::timestamptz\n    AND pot IS NOT NULL\n    AND locname = '$location'\n    AND group_id = 'grp_hertz'\n    AND model = '$model'\n)\nSELECT\n  pot\nFROM forecast_data\nWHERE\n  pot IS NOT NULL\n  AND locname = '$location'\n  AND group_id = 'grp_hertz'\n  AND model = '$model'\n  AND startdt = (SELECT startdt FROM selected_run)\nORDER BY timestamp DESC\nLIMIT 1",
+          "rawSql": "WITH selected_run AS (\n  SELECT startdt AS startdt\n  FROM forecast_data\n  WHERE startdt <= NOW()::timestamptz\n    AND pot IS NOT NULL\n    AND locname = '$location'\n    AND group_id = 'grp_hertz'\n    AND model = '$model'\n  ORDER BY startdt DESC\n  LIMIT 1)\nSELECT\n  pot\nFROM forecast_data\nWHERE\n  pot IS NOT NULL\n  AND locname = '$location'\n  AND group_id = 'grp_hertz'\n  AND model = '$model'\n  AND startdt = (SELECT startdt FROM selected_run)\nORDER BY timestamp DESC\nLIMIT 1",
           "refId": "A"
         }
       ],
@@ -1335,7 +1382,7 @@
           "editorMode": "code",
           "format": "table",
           "rawQuery": true,
-          "rawSql": "WITH latest_run AS (\n  SELECT MAX(startdt) AS startdt\n  FROM forecast_data\n  WHERE startdt <= NOW()::TIMESTAMPTZ\n    AND qpf6h IS NOT NULL\n    AND locname = '$location'\n    AND group_id = 'grp_hertz'\n    AND model = '$model'\n)\nSELECT\n  ROUND((qpf6h / 25.4)::numeric, 2) AS qpf_in\nFROM forecast_data\nWHERE\n  qpf6h IS NOT NULL\n  AND locname = '$location'\n  AND group_id = 'grp_hertz'\n  AND model = '$model'\n  AND startdt = (SELECT startdt FROM latest_run)\nORDER BY ABS(EXTRACT(EPOCH FROM (forecastdtutc - (NOW()::TIMESTAMPTZ + INTERVAL '6 hours'))))\nLIMIT 1",
+          "rawSql": "WITH latest_run AS (\n  SELECT startdt AS startdt\n  FROM forecast_data\n  WHERE startdt <= NOW()::TIMESTAMPTZ\n    AND qpf6h IS NOT NULL\n    AND locname = '$location'\n    AND group_id = 'grp_hertz'\n    AND model = '$model'\n  ORDER BY startdt DESC\n  LIMIT 1)\nSELECT\n  ROUND((qpf6h / 25.4)::numeric, 2) AS qpf_in\nFROM forecast_data\nWHERE\n  qpf6h IS NOT NULL\n  AND locname = '$location'\n  AND group_id = 'grp_hertz'\n  AND model = '$model'\n  AND startdt = (SELECT startdt FROM latest_run)\nORDER BY ABS(EXTRACT(EPOCH FROM (forecastdtutc - (NOW()::TIMESTAMPTZ + INTERVAL '6 hours'))))\nLIMIT 1",
           "refId": "A"
         }
       ],
@@ -1429,7 +1476,7 @@
           "editorMode": "code",
           "format": "table",
           "rawQuery": true,
-          "rawSql": "WITH latest_run AS (\n  SELECT MAX(startdt) AS startdt\n  FROM forecast_data\n  WHERE startdt <= NOW()::TIMESTAMPTZ\n    AND qpf12h IS NOT NULL\n    AND locname = '$location'\n    AND group_id = 'grp_hertz'\n    AND model = '$model'\n)\nSELECT\n  ROUND((qpf12h / 25.4)::numeric, 2) AS qpf_in\nFROM forecast_data\nWHERE\n  qpf12h IS NOT NULL\n  AND locname = '$location'\n  AND group_id = 'grp_hertz'\n  AND model = '$model'\n  AND startdt = (SELECT startdt FROM latest_run)\nORDER BY ABS(EXTRACT(EPOCH FROM (forecastdtutc - (NOW()::TIMESTAMPTZ + INTERVAL '12 hours'))))\nLIMIT 1",
+          "rawSql": "WITH latest_run AS (\n  SELECT startdt AS startdt\n  FROM forecast_data\n  WHERE startdt <= NOW()::TIMESTAMPTZ\n    AND qpf12h IS NOT NULL\n    AND locname = '$location'\n    AND group_id = 'grp_hertz'\n    AND model = '$model'\n  ORDER BY startdt DESC\n  LIMIT 1)\nSELECT\n  ROUND((qpf12h / 25.4)::numeric, 2) AS qpf_in\nFROM forecast_data\nWHERE\n  qpf12h IS NOT NULL\n  AND locname = '$location'\n  AND group_id = 'grp_hertz'\n  AND model = '$model'\n  AND startdt = (SELECT startdt FROM latest_run)\nORDER BY ABS(EXTRACT(EPOCH FROM (forecastdtutc - (NOW()::TIMESTAMPTZ + INTERVAL '12 hours'))))\nLIMIT 1",
           "refId": "A"
         }
       ],
@@ -1523,7 +1570,7 @@
           "editorMode": "code",
           "format": "table",
           "rawQuery": true,
-          "rawSql": "WITH latest_run AS (\n  SELECT MAX(startdt) AS startdt\n  FROM forecast_data\n  WHERE startdt <= NOW()::TIMESTAMPTZ\n    AND qpf24h IS NOT NULL\n    AND locname = '$location'\n    AND group_id = 'grp_hertz'\n    AND model = '$model'\n)\nSELECT\n  ROUND((qpf24h / 25.4)::numeric, 2) AS qpf_in\nFROM forecast_data\nWHERE\n  qpf24h IS NOT NULL\n  AND locname = '$location'\n  AND group_id = 'grp_hertz'\n  AND model = '$model'\n  AND startdt = (SELECT startdt FROM latest_run)\nORDER BY ABS(EXTRACT(EPOCH FROM (forecastdtutc - (NOW()::TIMESTAMPTZ + INTERVAL '24 hours'))))\nLIMIT 1",
+          "rawSql": "WITH latest_run AS (\n  SELECT startdt AS startdt\n  FROM forecast_data\n  WHERE startdt <= NOW()::TIMESTAMPTZ\n    AND qpf24h IS NOT NULL\n    AND locname = '$location'\n    AND group_id = 'grp_hertz'\n    AND model = '$model'\n  ORDER BY startdt DESC\n  LIMIT 1)\nSELECT\n  ROUND((qpf24h / 25.4)::numeric, 2) AS qpf_in\nFROM forecast_data\nWHERE\n  qpf24h IS NOT NULL\n  AND locname = '$location'\n  AND group_id = 'grp_hertz'\n  AND model = '$model'\n  AND startdt = (SELECT startdt FROM latest_run)\nORDER BY ABS(EXTRACT(EPOCH FROM (forecastdtutc - (NOW()::TIMESTAMPTZ + INTERVAL '24 hours'))))\nLIMIT 1",
           "refId": "A"
         }
       ],
@@ -2151,12 +2198,12 @@
           "type": "postgres",
           "uid": "supabase-postgres"
         },
-        "definition": "SELECT DISTINCT model FROM forecast_data WHERE gust IS NOT NULL AND group_id = 'grp_hertz' ORDER BY 1",
+        "definition": "WITH RECURSIVE __loose AS (\n  SELECT (SELECT MIN(f.model) FROM forecast_data f WHERE gust IS NOT NULL AND f.group_id = 'grp_hertz') AS v\n  UNION ALL\n  SELECT (SELECT MIN(f.model) FROM forecast_data f WHERE gust IS NOT NULL AND f.group_id = 'grp_hertz' AND f.model > __loose.v)\n  FROM __loose WHERE __loose.v IS NOT NULL\n)\nSELECT v AS model FROM __loose WHERE v IS NOT NULL ORDER BY 1",
         "hide": 2,
         "includeAll": false,
         "multi": false,
         "name": "model",
-        "query": "SELECT DISTINCT model FROM forecast_data WHERE gust IS NOT NULL AND group_id = 'grp_hertz' ORDER BY 1",
+        "query": "WITH RECURSIVE __loose AS (\n  SELECT (SELECT MIN(f.model) FROM forecast_data f WHERE gust IS NOT NULL AND f.group_id = 'grp_hertz') AS v\n  UNION ALL\n  SELECT (SELECT MIN(f.model) FROM forecast_data f WHERE gust IS NOT NULL AND f.group_id = 'grp_hertz' AND f.model > __loose.v)\n  FROM __loose WHERE __loose.v IS NOT NULL\n)\nSELECT v AS model FROM __loose WHERE v IS NOT NULL ORDER BY 1",
         "refresh": 2,
         "regex": "",
         "sort": 0,
@@ -2193,13 +2240,13 @@
           "type": "postgres",
           "uid": "supabase-postgres"
         },
-        "definition": "SELECT DISTINCT COALESCE(height_m, 10) AS height_m FROM forecast_data WHERE windspd IS NOT NULL AND locname = '$location' AND group_id = 'grp_hertz' ORDER BY height_m ASC",
+        "definition": "WITH RECURSIVE __h AS (\n  SELECT (SELECT MIN(f.height_m) FROM forecast_data f WHERE (windspd IS NOT NULL AND locname = '$location' AND group_id = 'grp_hertz') AND f.height_m IS NOT NULL) AS v\n  UNION ALL\n  SELECT (SELECT MIN(f.height_m) FROM forecast_data f WHERE (windspd IS NOT NULL AND locname = '$location' AND group_id = 'grp_hertz') AND f.height_m IS NOT NULL AND f.height_m > __h.v)\n  FROM __h WHERE __h.v IS NOT NULL\n), __vals AS (\n  SELECT v AS height_m FROM __h WHERE v IS NOT NULL\n  UNION\n  SELECT 10 AS height_m WHERE EXISTS (SELECT 1 FROM forecast_data f WHERE (windspd IS NOT NULL AND locname = '$location' AND group_id = 'grp_hertz') AND f.height_m IS NULL)\n)\nSELECT height_m FROM __vals ORDER BY 1",
         "hide": 2,
         "includeAll": true,
         "multi": true,
         "name": "height_m",
         "options": [],
-        "query": "SELECT DISTINCT COALESCE(height_m, 10) AS height_m FROM forecast_data WHERE windspd IS NOT NULL AND locname = '$location' AND group_id = 'grp_hertz' ORDER BY height_m ASC",
+        "query": "WITH RECURSIVE __h AS (\n  SELECT (SELECT MIN(f.height_m) FROM forecast_data f WHERE (windspd IS NOT NULL AND locname = '$location' AND group_id = 'grp_hertz') AND f.height_m IS NOT NULL) AS v\n  UNION ALL\n  SELECT (SELECT MIN(f.height_m) FROM forecast_data f WHERE (windspd IS NOT NULL AND locname = '$location' AND group_id = 'grp_hertz') AND f.height_m IS NOT NULL AND f.height_m > __h.v)\n  FROM __h WHERE __h.v IS NOT NULL\n), __vals AS (\n  SELECT v AS height_m FROM __h WHERE v IS NOT NULL\n  UNION\n  SELECT 10 AS height_m WHERE EXISTS (SELECT 1 FROM forecast_data f WHERE (windspd IS NOT NULL AND locname = '$location' AND group_id = 'grp_hertz') AND f.height_m IS NULL)\n)\nSELECT height_m FROM __vals ORDER BY 1",
         "refresh": 2,
         "regex": "",
         "sort": 1,
@@ -2292,6 +2339,6 @@
   "timezone": "utc",
   "title": "Hertz Forecasts \u2014 Wind & Tide Forecast",
   "uid": "wind_tide-grp_hertz",
-  "version": 1,
+  "version": 185,
   "weekStart": ""
 }
