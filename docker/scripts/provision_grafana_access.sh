@@ -24,7 +24,11 @@
 #        - chatham           (password in .env as PW_CHATHAM)
 #        - test_portrichey  (password in .env as TEST_PW_PORTRICHEY)
 #        - test_clearwater   (password in .env as TEST_PW_CLEARWATER)
+#        - boynton           (password in .env as PW_BOYNTON)
+#        - test_boynton      (password in .env as TEST_PW_BOYNTON)
 #        - test_internal    (password in .env as TEST_PW_INTERNAL)
+#        - charleston       (password in .env as PW_CHARLESTON)
+#        - test_charleston  (password in .env as TEST_PW_CHARLESTON)
 #   4. Adds each user to their appropriate team.
 #   5. Sets each user's Grafana home dashboard preference so they land on
 #      their group's primary dashboard after login (combined wind+visibility >
@@ -95,6 +99,10 @@ PW_GATOR=${PW_GATOR:-$(_get_env PW_GATOR)}
 TEST_PW_GATOR=${TEST_PW_GATOR:-$(_get_env TEST_PW_GATOR)}
 PW_MANSON=${PW_MANSON:-$(_get_env PW_MANSON)}
 TEST_PW_MANSON=${TEST_PW_MANSON:-$(_get_env TEST_PW_MANSON)}
+PW_BOYNTON=${PW_BOYNTON:-$(_get_env PW_BOYNTON)}
+TEST_PW_BOYNTON=${TEST_PW_BOYNTON:-$(_get_env TEST_PW_BOYNTON)}
+PW_CHARLESTON=${PW_CHARLESTON:-$(_get_env PW_CHARLESTON)}
+TEST_PW_CHARLESTON=${TEST_PW_CHARLESTON:-$(_get_env TEST_PW_CHARLESTON)}
 
 : "${GRAFANA_ADMIN_USER:?GRAFANA_ADMIN_USER not set in .env}"
 : "${GRAFANA_ADMIN_PASSWORD:?GRAFANA_ADMIN_PASSWORD not set in .env}"
@@ -136,6 +144,10 @@ PW_GATOR="${PW_GATOR:-GatorWindTide2026!}"
 TEST_PW_GATOR="${TEST_PW_GATOR:-Gator2026!}"
 PW_MANSON="${PW_MANSON:-MansonWindTide2026!}"
 TEST_PW_MANSON="${TEST_PW_MANSON:-Manson2026!}"
+PW_BOYNTON="${PW_BOYNTON:-Boynton_Tide_2026!}"
+TEST_PW_BOYNTON="${TEST_PW_BOYNTON:-Boynton2026!}"
+PW_CHARLESTON="${PW_CHARLESTON:-Charleston_TideVisibility_2026!}"
+TEST_PW_CHARLESTON="${TEST_PW_CHARLESTON:-Charleston_2026!}"
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
@@ -253,7 +265,7 @@ resolve_home_dashboard_uid() {
         return
     fi
     # Priority 2: Combined dashboards, then single-product dashboards.
-    for dtype in wind_tide tide_wind wind_visibility visibility wind tide; do
+    for dtype in wind_tide tide_wind wind_visibility tide_visibility visibility wind tide; do
         if [[ -f "${groups_dir}/${dtype}.json" ]]; then
             echo "${dtype}-${group_id}"
             return
@@ -334,6 +346,8 @@ TEAM_PENOBSCOT=$(ensure_team "Penobscot")
 TEAM_HERTZ=$(ensure_team "Hertz")
 TEAM_GATOR=$(ensure_team "Gator")
 TEAM_MANSON=$(ensure_team "Manson")
+TEAM_BOYNTON=$(ensure_team "Boynton Beach")
+TEAM_CHARLESTON=$(ensure_team "Charleston")
 
 log "=== Step 3: Create test user accounts ==="
 USER_PORTRICHEY=$(ensure_user "test_portrichey" "Test Portrichey" "test_portrichey@skywind.internal" "${TEST_PW_PORTRICHEY:-PortRichey2026!}")
@@ -361,6 +375,10 @@ USER_GATOR=$(ensure_user "gatorDredging" "Gator Dredging" "gatorDredging@skywind
 USER_TEST_GATOR=$(ensure_user "test_gator" "Test Gator" "test_gator@skywind.internal" "$TEST_PW_GATOR")
 USER_MANSON=$(ensure_user "manson" "Manson Construction" "manson@skywind.internal" "$PW_MANSON")
 USER_TEST_MANSON=$(ensure_user "test_manson" "Test Manson" "test_manson@skywind.internal" "$TEST_PW_MANSON")
+USER_BOYNTON=$(ensure_user "boynton" "Boynton Beach" "boynton@skywind.internal" "$PW_BOYNTON")
+USER_TEST_BOYNTON=$(ensure_user "test_boynton" "Test Boynton Beach" "test_boynton@skywind.internal" "$TEST_PW_BOYNTON")
+USER_CHARLESTON=$(ensure_user "charleston" "Charleston" "charleston@skywind.internal" "$PW_CHARLESTON")
+USER_TEST_CHARLESTON=$(ensure_user "test_charleston" "Test Charleston" "test_charleston@skywind.internal" "$TEST_PW_CHARLESTON")
 
 log "=== Step 4: Assign users to teams ==="
 add_user_to_team "$TEAM_PORTRICHEY" "$USER_PORTRICHEY"
@@ -437,6 +455,18 @@ add_user_to_team "$CUSTOMERS_TEAM_ID" "$USER_MANSON"
 add_user_to_team "$TEAM_MANSON" "$USER_TEST_MANSON"
 add_user_to_team "$CUSTOMERS_TEAM_ID" "$USER_TEST_MANSON"
 
+add_user_to_team "$TEAM_BOYNTON" "$USER_BOYNTON"
+add_user_to_team "$CUSTOMERS_TEAM_ID" "$USER_BOYNTON"
+
+add_user_to_team "$TEAM_BOYNTON" "$USER_TEST_BOYNTON"
+add_user_to_team "$CUSTOMERS_TEAM_ID" "$USER_TEST_BOYNTON"
+
+add_user_to_team "$TEAM_CHARLESTON" "$USER_CHARLESTON"
+add_user_to_team "$CUSTOMERS_TEAM_ID" "$USER_CHARLESTON"
+
+add_user_to_team "$TEAM_CHARLESTON" "$USER_TEST_CHARLESTON"
+add_user_to_team "$CUSTOMERS_TEAM_ID" "$USER_TEST_CHARLESTON"
+
 log "=== Step 5: Set folder permissions ==="
 # Folder UIDs (must match dashboards.yaml)
 declare -A FOLDER_UIDS=(
@@ -456,6 +486,17 @@ declare -A FOLDER_UIDS=(
     ["hertz"]="cust-grp-hertz"
     ["gator"]="cust-grp-gator"
     ["manson"]="cust-grp-manson"
+    ["boynton"]="cust-grp-boynton"
+    ["charleston"]="cust-grp-charleston"
+    # Groups with a provisioned folder but NO Grafana team/customer account
+    # (internal / demo groups).  They still need an explicit permission entry:
+    # a folder with no explicit entries falls back to Grafana's default
+    # org-role permissions, which would expose it to EVERY org Viewer (i.e.
+    # every customer account).  Explicitly granting Internal only removes that.
+    ["hail"]="cust-grp-hail"
+    ["lakeWorth"]="cust-grp-lakeWorth"
+    ["lakeworth"]="cust-grp-lakeworth"
+    ["mobilebay"]="cust-grp-mobilebay"
 )
 
 # Internal team: Viewer on Customer Dashboards and Internal Dashboards
@@ -477,6 +518,14 @@ patch_folder_team_permission "${FOLDER_UIDS[penobscot]}" "$INTERNAL_TEAM_ID" 1
 patch_folder_team_permission "${FOLDER_UIDS[hertz]}" "$INTERNAL_TEAM_ID" 1
 patch_folder_team_permission "${FOLDER_UIDS[gator]}" "$INTERNAL_TEAM_ID" 1
 patch_folder_team_permission "${FOLDER_UIDS[manson]}" "$INTERNAL_TEAM_ID" 1
+patch_folder_team_permission "${FOLDER_UIDS[boynton]}" "$INTERNAL_TEAM_ID" 1
+patch_folder_team_permission "${FOLDER_UIDS[charleston]}" "$INTERNAL_TEAM_ID" 1
+# Internal-only folders (no customer team): explicit grant prevents the
+# default org-role Viewer permission from exposing them to all customers.
+patch_folder_team_permission "${FOLDER_UIDS[hail]}" "$INTERNAL_TEAM_ID" 1
+patch_folder_team_permission "${FOLDER_UIDS[lakeWorth]}" "$INTERNAL_TEAM_ID" 1
+patch_folder_team_permission "${FOLDER_UIDS[lakeworth]}" "$INTERNAL_TEAM_ID" 1
+patch_folder_team_permission "${FOLDER_UIDS[mobilebay]}" "$INTERNAL_TEAM_ID" 1
 
 # Per-group teams: Viewer on their folder only
 patch_folder_team_permission "${FOLDER_UIDS[portrichey]}" "$TEAM_PORTRICHEY" 1
@@ -492,6 +541,8 @@ patch_folder_team_permission "${FOLDER_UIDS[penobscot]}" "$TEAM_PENOBSCOT" 1
 patch_folder_team_permission "${FOLDER_UIDS[hertz]}" "$TEAM_HERTZ" 1
 patch_folder_team_permission "${FOLDER_UIDS[gator]}" "$TEAM_GATOR" 1
 patch_folder_team_permission "${FOLDER_UIDS[manson]}" "$TEAM_MANSON" 1
+patch_folder_team_permission "${FOLDER_UIDS[boynton]}" "$TEAM_BOYNTON" 1
+patch_folder_team_permission "${FOLDER_UIDS[charleston]}" "$TEAM_CHARLESTON" 1
 
 log "=== Step 6: Set home dashboards for test users ==="
 # Customer accounts: resolve primary dashboard from the group provisioning folder
@@ -522,6 +573,10 @@ set_user_home_dashboard "gatorDredging"     "$PW_GATOR"             "$(resolve_h
 set_user_home_dashboard "test_gator"        "$TEST_PW_GATOR"        "$(resolve_home_dashboard_uid grp_gator)"
 set_user_home_dashboard "manson"            "$PW_MANSON"            "$(resolve_home_dashboard_uid grp_manson)"
 set_user_home_dashboard "test_manson"       "$TEST_PW_MANSON"       "$(resolve_home_dashboard_uid grp_manson)"
+set_user_home_dashboard "boynton"           "$PW_BOYNTON"           "$(resolve_home_dashboard_uid grp_boynton)"
+set_user_home_dashboard "test_boynton"      "$TEST_PW_BOYNTON"      "$(resolve_home_dashboard_uid grp_boynton)"
+set_user_home_dashboard "charleston"        "$PW_CHARLESTON"        "$(resolve_home_dashboard_uid grp_charleston)"
+set_user_home_dashboard "test_charleston"   "$TEST_PW_CHARLESTON"   "$(resolve_home_dashboard_uid grp_charleston)"
 
 log "=== Done ==="
 log ""
@@ -553,6 +608,10 @@ log "  gatorDredging       PW_GATOR              Gator + Customers"
 log "  test_gator         TEST_PW_GATOR         Gator + Customers"
 log "  manson             PW_MANSON             Manson + Customers"
 log "  test_manson        TEST_PW_MANSON        Manson + Customers"
+log "  boynton            PW_BOYNTON            Boynton Beach + Customers"
+log "  test_boynton       TEST_PW_BOYNTON       Boynton Beach + Customers"
+log "  charleston         PW_CHARLESTON         Charleston + Customers"
+log "  test_charleston    TEST_PW_CHARLESTON    Charleston + Customers"
 log ""
 log "To change a test password, update the variable in .env and re-run this script."
 log "To add a new customer group:"

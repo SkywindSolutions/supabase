@@ -220,17 +220,25 @@ def main() -> None:
     wind_panel["gridPos"]["h"] += 3
 
     # ---------------------------------- show wind direction line (unlike Hertz)
-    # Hertz intentionally hides the direction series from the plot (viz),
-    # keeping only a zero-width tooltip carrier. Gator's panel description
-    # ("...with predicted wind direction on the right y-axis") and axis
-    # config expect the line to actually be drawn, so re-enable viz for the
-    # base series and its two wrap-around copies.
+    # Hertz hides the direction series from the plot (viz) and carries the
+    # tooltip direction in a zero-width, normalized carrier series
+    # (winddir_tooltip).  Gator's panel description ("...with predicted wind
+    # direction on the right y-axis") and axis config expect the line to
+    # actually be drawn, so re-enable viz.
     for ov in wind_panel.get("fieldConfig", {}).get("overrides", []):
         name = ov.get("matcher", {}).get("options")
         if name in ("winddirmean", "winddirmean_sm1", "winddirmean_sp1"):
             for prop in ov.get("properties", []):
                 if prop.get("id") == "custom.hideFrom":
                     prop["value"]["viz"] = False
+                    # Keep tooltip hidden for the raw geometry series:
+                    # fn_wrap_directions returns the UNWRAPPED running value
+                    # (v1_s0 can be <0 or >360 at the 0/360 wrap), so the
+                    # tooltip would show e.g. "-30 kn" (inheriting the panel's
+                    # velocityknot unit) instead of a compass letter.  The
+                    # normalized winddir_tooltip carrier (always [0,360))
+                    # supplies the cardinal tooltip value instead.
+                    prop["value"]["tooltip"] = True
 
     # -------------------------- show direction line in the legend (unlike Hertz)
     # The base direction series (winddirmean) was legend-hidden in the Hertz
@@ -245,7 +253,11 @@ def main() -> None:
             for prop in ov.get("properties", []):
                 if prop.get("id") == "custom.hideFrom":
                     prop["value"]["legend"] = False
-                    prop["value"]["tooltip"] = False
+        if name in ("winddirmean", "winddirmean_sm1", "winddirmean_sp1"):
+            ov["properties"] = [
+                prop for prop in ov.get("properties", [])
+                if not (prop.get("id") == "unit" and prop.get("value") == "degree")
+            ]
 
     # ----------------------- 8-point compass labels on the direction axis
     # The right-y direction axis shows compass letters via range value
@@ -276,6 +288,33 @@ def main() -> None:
     for ov in wind_panel.get("fieldConfig", {}).get("overrides", []):
         name = ov.get("matcher", {}).get("options")
         if name in ("winddirmean", "winddirmean_sm1", "winddirmean_sp1"):
+            for prop in ov.get("properties", []):
+                if prop.get("id") == "mappings":
+                    prop["value"] = [
+                        {
+                            "type": "range",
+                            "options": {"from": m["from"], "to": m["to"], "result": {"text": m["text"]}},
+                        }
+                        for m in compass_mappings
+                    ]
+
+    # ------------------- keep the tooltip-only carrier (tooltip = cardinal)
+    # Hertz carries the direction reading for the tooltip in a zero-width
+    # series (winddir_tooltip) whose SQL value is normalized into [0, 360) so
+    # it ALWAYS matches a cardinal range-mapping.  Gator keeps this pattern:
+    # the raw fn_wrap_directions geometry series (winddirmean etc.) can hold
+    # unwrapped values (<0 or >360) near the 0/360 wrap, which would fall
+    # through the cardinal mappings and render with the panel's inherited
+    # velocityknot unit ("kn").  The normalized carrier guarantees a clean
+    # compass letter in the tooltip.
+    # NOTE: the carrier must stay viz-VISIBLE (hideFrom.viz = false) with
+    # lineWidth 0 / showPoints never so uPlot still cursor-tracks it; a
+    # viz-hidden series is dropped from tooltip rendering entirely.
+    # The carrier's mappings are upgraded to the same 8-point compass bands
+    # as the drawn series so the tooltip letter matches the axis label.
+    for ov in wind_panel.get("fieldConfig", {}).get("overrides", []):
+        name = ov.get("matcher", {}).get("options")
+        if name == "winddir_tooltip":
             for prop in ov.get("properties", []):
                 if prop.get("id") == "mappings":
                     prop["value"] = [

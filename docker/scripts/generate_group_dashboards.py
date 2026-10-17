@@ -59,6 +59,7 @@ GROUP_DISPLAY_NAMES: dict[str, str] = {
     "grp_mobilebay":     "Mobile Bay Forecasts",
     "grp_pascagoula":    "Pascagoula Forecasts",
     "grp_portrichey":    "Port Richey Forecasts",
+    "grp_boynton":       "Boynton Beach Forecasts",
     "grp_clearwater":    "Clearwater Forecasts",
     "grp_corpuschristi": "Corpus Christi Forecasts",
     "grp_chatham":       "Chatham Forecasts",
@@ -71,6 +72,7 @@ GROUP_DISPLAY_NAMES: dict[str, str] = {
     "grp_hertz":         "Hertz Forecasts",
     "grp_gator":         "Gator Forecasts",
     "grp_manson":        "Manson Forecasts",
+    "grp_charleston":    "Charleston Forecasts",
 }
 
 # Data-type → columns checked to detect whether a group has that data.
@@ -102,6 +104,25 @@ COMBINED_DASHBOARD_GROUPS: dict[str, tuple[str, ...]] = {
     "grp_ssamarine": ("tide_wind",),
     "grp_carnival": ("tide_wind",),
     "grp_penobscot": ("tide_wind",),
+}
+
+# Groups whose customer dashboard is produced by a dedicated build script from
+# a hardened reference dashboard rather than from the shared customer templates.
+# They are skipped here on purpose: each of these groups carries two data types
+# but no combined template exists, so running this generator would write
+# conflicting single-product files (wind.json / tide.json / visibility.json)
+# beside the real combined dashboard.
+#   grp_gator      -> scripts/build_gator_dashboard.py      -> wind_tide.json
+#   grp_manson     -> scripts/build_manson_dashboard.py     -> wind_tide.json
+#   grp_portrichey -> scripts/build_portrichey_dashboard.py -> wind_tide.json
+#   grp_charleston -> scripts/build_charleston_dashboard.py -> tide_visibility.json
+# dashboards.yaml still receives a provider entry for these groups (it is
+# written from the discovered group list, not from the per-group loop).
+CUSTOM_DASHBOARD_GROUPS: dict[str, str] = {
+    "grp_gator": "scripts/build_gator_dashboard.py",
+    "grp_manson": "scripts/build_manson_dashboard.py",
+    "grp_portrichey": "scripts/build_portrichey_dashboard.py",
+    "grp_charleston": "scripts/build_charleston_dashboard.py",
 }
 
 TIDE_GRAFANA_UNITS: dict[str, str] = {
@@ -1245,13 +1266,15 @@ def _add_feature_flag_panels(
                         "rawQuery": True,
                         "rawSql": (
                             "WITH selected_run AS (\n"
-                            "  SELECT MAX(startdt) AS startdt\n"
+                            "  SELECT startdt\n"
                             "  FROM forecast_data\n"
                             "  WHERE startdt <= NOW()::timestamptz\n"
                             f"    AND pot IS NOT NULL\n"
                             "    AND locname = '$location'\n"
                             f"    AND group_id = '{group_id}'\n"
                             "    AND model = '$wind_model'\n"
+                            "  ORDER BY startdt DESC\n"
+                            "  LIMIT 1\n"
                             ")\n"
                             "SELECT\n"
                             "  pot\n"
@@ -1479,7 +1502,7 @@ def _tide_wind_overlay_sql(group_id: str, legacy_wind_height_m: int) -> str:
         "    AND '$model' IN ('wind_nbm', 'tide_nbm')\n"
         f"    AND (height_m = ${{height_m:raw}} OR (height_m IS NULL AND ${{height_m:raw}} = {legacy_wind_height_m}))\n"
         "    AND startdt = (\n"
-        "      SELECT MAX(startdt)\n"
+        "      SELECT startdt\n"
         "      FROM forecast_data\n"
         "      WHERE startdt <= $__timeFrom()\n"
         "        AND locname = '$location'\n"
@@ -1487,6 +1510,8 @@ def _tide_wind_overlay_sql(group_id: str, legacy_wind_height_m: int) -> str:
         "        AND model = '$model'\n"
         f"        AND (height_m = ${{height_m:raw}} OR (height_m IS NULL AND ${{height_m:raw}} = {legacy_wind_height_m}))\n"
         "        AND windspdmean IS NOT NULL\n"
+        "  ORDER BY startdt DESC\n"
+        "  LIMIT 1\n"
         "    )\n"
         ")\n"
         "SELECT\n"
@@ -1607,6 +1632,26 @@ def _patch_legacy_wind_height(value, legacy_wind_height_m: int) -> None:
 
 
 def _patch_tide_sql(panels: list) -> None:
+    """Point unqualified tide reads at the display view and rename tide columns.
+
+    Convention: an UNQUALIFIED ``FROM forecast_data`` becomes
+    ``FROM public.v_forecast_data_display`` (unit conversion + datum offset),
+    while a QUALIFIED ``FROM public.forecast_data`` is left alone on purpose.
+    The run-selection subquery only needs ``startdt`` — a base column — so
+    reading the base table lets idx_forecast_data_tide_run_lookup serve it as an
+    index-only scan instead of evaluating the view's per-row unit/datum
+    conversion machinery over every candidate row (~15 ms -> ~0.1 ms).
+
+    Do NOT simplify that subquery back to ``SELECT MAX(startdt) ... WHERE
+    startdt <= X``.  PostgreSQL's MIN/MAX index optimisation cannot early-exit
+    when the range qualifier is on the aggregated column itself, so the MAX form
+    walks the entire matching range (measured: 1,332,349 rows / 7,490 ms on
+    grp_portrichey) whereas ``ORDER BY startdt DESC LIMIT 1`` stops after one row
+    (0.157 ms).  Both return the same value, including NULL when nothing matches.
+
+    Note: the column rename below uses ``\\b`` word boundaries, so an
+    already-display name such as ``tidemean_display`` is NOT rewritten again.
+    """
     replacements = {
         "astrotide": "astrotide_display",
         "prelimtide": "prelimtide_display",
@@ -1621,7 +1666,6 @@ def _patch_tide_sql(panels: list) -> None:
             if not raw_sql or "tide" not in raw_sql.lower():
                 continue
             raw_sql = raw_sql.replace("FROM forecast_data", "FROM public.v_forecast_data_display")
-            raw_sql = raw_sql.replace("FROM public.forecast_data", "FROM public.v_forecast_data_display")
             for source_column, display_column in replacements.items():
                 raw_sql = re.sub(rf"\b{source_column}\b", display_column, raw_sql)
             target["rawSql"] = raw_sql
@@ -1672,7 +1716,7 @@ def _patch_non_nbm_wind_startdt_filters(panels: list, group_expr: str) -> None:
         "  AND '$model' <> 'wind_nbm'\n"
         "  AND (height_m = ${height_m:raw} OR (height_m IS NULL AND ${height_m:raw} = 20))\n"
         "  AND startdt = (\n"
-        "    SELECT MAX(startdt)\n"
+        "    SELECT startdt\n"
         "    FROM forecast_data\n"
         "    WHERE startdt <= $__timeFrom()\n"
         "      AND locname = '$location'\n"
@@ -1680,6 +1724,8 @@ def _patch_non_nbm_wind_startdt_filters(panels: list, group_expr: str) -> None:
         "      AND model = '$model'\n"
         "      AND (height_m = ${height_m:raw} OR (height_m IS NULL AND ${height_m:raw} = 20))\n"
         "      AND windspdmean IS NOT NULL\n"
+        "  ORDER BY startdt DESC\n"
+        "  LIMIT 1\n"
         "  )\n"
         "  AND $__timeFilter(timestamp)"
     )
@@ -1960,6 +2006,17 @@ def main() -> None:
         # Skip shared/internal-only groups that should never become customer folders.
         if group_id in ("grp_internal",):
             log.info("Skipping shared reference group: %s", group_id)
+            continue
+
+        # Skip groups whose customer dashboard is built by a dedicated script.
+        # See CUSTOM_DASHBOARD_GROUPS: the shared templates would write
+        # conflicting wind.json / tide.json files beside the real dashboard.
+        if group_id in CUSTOM_DASHBOARD_GROUPS:
+            log.info(
+                "Skipping %s (customer dashboard built by %s)",
+                group_id,
+                CUSTOM_DASHBOARD_GROUPS[group_id],
+            )
             continue
 
         display_name = GROUP_DISPLAY_NAMES.get(group_id, group_id)

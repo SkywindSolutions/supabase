@@ -55,6 +55,19 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       # Recipient list used by provisioned alert contact points.
       ALERT_EMAIL_TO: ${ALERT_EMAIL_TO:-admin@example.com}
+      # Image rendering (dashboard/panel PNG export via /render). Grafana
+      # delegates to the grafana-image-renderer service below over the compose
+      # network, and the renderer loads the dashboard back from the callback
+      # URL — so both sides must use the compose service DNS names, never
+      # localhost (which would resolve inside the wrong container).
+      GF_RENDERING_SERVER_URL: http://grafana-image-renderer:8081/render
+      GF_RENDERING_CALLBACK_URL: http://grafana:3000/
+      # Business Charts (Apache ECharts) panel.  REQUIRED by the customer-facing
+      # grp_manson wind_tide dashboard, which uses it for the wind-direction
+      # arrow strip.  Installing it declaratively here means the plugin survives
+      # a fresh grafana_data volume; without it that dashboard would render
+      # "Panel plugin not found".
+      GF_INSTALL_PLUGINS: volkovlabs-echarts-panel
     volumes:
       - grafana_data:/var/lib/grafana
       - ./volumes/grafana/provisioning:/etc/grafana/provisioning
@@ -79,6 +92,24 @@ services:
       - ./volumes/grafana/build/welcomeBanner.103426aa0e53dbf255aa.js:/usr/share/grafana/public/build/welcomeBanner.103426aa0e53dbf255aa.js:ro
       # Custom HTML template: injects CSS to enlarge the login page logo
       - ./volumes/grafana/index.html:/usr/share/grafana/public/views/index.html:ro
+
+  # ---------------------------------------------------------------------------
+  # Grafana image renderer — renders dashboards/panels to PNG for the /render
+  # endpoint (used by our dashboard screenshot verification tooling).
+  # Headless Chromium, so it is the heaviest side container; limited to a single
+  # worker and not published to the host. The image runs as a non-root user
+  # (65532), so Chromium does NOT need --no-sandbox. It ships its own healthcheck.
+  # ---------------------------------------------------------------------------
+  grafana-image-renderer:
+    container_name: supabase-grafana-image-renderer
+    image: grafana/grafana-image-renderer:latest
+    restart: unless-stopped
+    environment:
+      # One browser worker is enough for occasional renders and keeps memory low.
+      MAX_RENDERING_WORKERS: "1"
+      # Docker's default /dev/shm is 64 MB, which crashes Chromium without this.
+      RENDERING_ARGS: --disable-gpu,--disable-dev-shm-usage,--disable-software-rasterizer
+      LOG_LEVEL: info
 
 volumes:
   grafana_data:

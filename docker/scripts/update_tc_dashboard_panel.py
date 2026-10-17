@@ -465,6 +465,7 @@ PRODUCTION_FILENAMES: set[str] = {
     "wind.json",
     "visibility.json",
     "tide.json",
+    "tide_visibility.json",
     "tide_wind.json",
     "wind_tide.json",
 }
@@ -475,10 +476,23 @@ PRODUCTION_FILENAMES: set[str] = {
 # Groups not listed here fall back to the test dashboard (hurricane_test.json).
 GROUP_DASHBOARD_FILENAMES: dict[str, str] = {
     "grp_pascagoula": "wind_visibility.json",
+    "grp_mobilebay": "wind_visibility.json",
     "grp_hertz": "wind_tide.json",
     "grp_gator": "wind_tide.json",
     "grp_manson": "wind_tide.json",
-    "grp_portrichey": "tide.json",
+    "grp_portrichey": "wind_tide.json",
+    # Monitored coastal groups that were not previously panel-managed.
+    # Groups whose customer_groups.metadata->operational_status->excluded is
+    # true (grp_carnival, grp_chatham, grp_oceanCay, grp_hail, grp_sendero)
+    # are deliberately absent.
+    "grp_boynton": "tide.json",
+    "grp_clearwater": "tide.json",
+    "grp_corpuschristi": "visibility.json",
+    "grp_penobscot": "tide_wind.json",
+    # Charleston is a monitored coastal group (three locations with
+    # coordinates) whose combined dashboard is built by
+    # scripts/build_charleston_dashboard.py.
+    "grp_charleston": "tide_visibility.json",
 }
 
 # Public dashboard filenames per group.  When a group has an externally
@@ -525,7 +539,7 @@ def main() -> None:
             "Allow modification of production dashboards.  Without this flag, "
             "the script refuses to modify production dashboard filenames "
             "(wind_visibility.json, wind.json, visibility.json, tide.json, "
-            "tide_wind.json)."
+            "tide_visibility.json, tide_wind.json, wind_tide.json)."
         ),
     )
     parser.add_argument(

@@ -117,20 +117,139 @@ CONE_RADII_NMI: dict[int, float] = {
 }
 
 # ---------------------------------------------------------------------------
-# Default monitored locations (used when forecast_locations table has no
-# coordinate data).  Extended with DB queries at runtime.
+# Default monitored locations — fallback mirror of the database
 # ---------------------------------------------------------------------------
-# Pascagoula, MS centroid coordinates
+# Used only when public.forecast_locations cannot be read, so a transient query
+# failure degrades to a complete list rather than skipping locations silently.
+#
+# This MUST mirror exactly what the runtime query returns:
+#
+#     SELECT group_id, locid, locname, latitude, longitude
+#     FROM public.forecast_locations
+#     WHERE latitude IS NOT NULL AND longitude IS NOT NULL;
+#
+# i.e. every location with coordinates — including groups excluded from the
+# Operational Status dashboard (operational_status.excluded).  Exclusion is a
+# *panel* concern (see GROUP_DASHBOARD_FILENAMES in
+# update_tc_dashboard_panel.py), not a monitoring concern: excluded groups are
+# still evaluated here so their rows stay current if they are re-included.
+#
+# Coordinates are the values stored in public.forecast_locations — seeded by
+# db/migrations/20261007000001_tc_location_coordinates.sql, the per-customer
+# profile migrations, or the group's own launch data (grp_charleston).
+#
+# Drift is detected rather than trusted: get_monitored_locations() logs a
+# WARNING whenever this list and the database disagree, so a newly added
+# location surfaces in the log instead of silently dropping out of the
+# fallback path.
+# ---------------------------------------------------------------------------
 DEFAULT_MONITORED_LOCATIONS: list[dict[str, Any]] = [
+    # --- Boynton Beach, FL (NOAA CO-OPS 8722706) ---
     {
-        "group_id": "grp_pascagoula",
-        "locid": "Pascagoula",
-        "locname": "Pascagoula",
-        "latitude": 30.3478,
-        "longitude": -88.5398,
+        "group_id": "grp_boynton",
+        "locid": "8722706",
+        "locname": "Boynton Beach",
+        "latitude": 26.5483,
+        "longitude": -80.0533,
     },
-    # Hertz coastal locations (NOAA CO-OPS station coordinates —
-    # see migration 20260806000005_hertz_customer_profile.sql).
+    # --- Carnival (Bahamas) — operational_status excluded (no TC panel) ---
+    {
+        "group_id": "grp_carnival",
+        "locid": "9990067",
+        "locname": "Celebration Cay",
+        "latitude": 26.562778,
+        "longitude": -78.494444,
+    },
+    {
+        "group_id": "grp_carnival",
+        "locid": "9990068",
+        "locname": "Half Moon Cay",
+        "latitude": 24.578889,
+        "longitude": -75.961944,
+    },
+    # --- Charleston, SC (NOAA CO-OPS 8665530 + two local forecast points) ---
+    {
+        "group_id": "grp_charleston",
+        "locid": "8665530",
+        "locname": "Charleston Harbor",
+        "latitude": 32.8031,
+        "longitude": -79.9163,
+    },
+    {
+        "group_id": "grp_charleston",
+        "locid": "9990074",
+        "locname": "Charleston Harbor Offshore",
+        "latitude": 32.7188,
+        "longitude": -79.802,
+    },
+    {
+        "group_id": "grp_charleston",
+        "locid": "9990075",
+        "locname": "Cooper River",
+        "latitude": 32.8933,
+        "longitude": -79.9611,
+    },
+    # --- Chatham, MA — operational_status excluded (no TC panel) ---
+    {
+        "group_id": "grp_chatham",
+        "locid": "8447435",
+        "locname": "Fish Pier",
+        "latitude": 41.6885,
+        "longitude": -69.9511,
+    },
+    {
+        "group_id": "grp_chatham",
+        "locid": "8449130",
+        "locname": "Stage Harbor",
+        "latitude": 41.285,
+        "longitude": -70.0967,
+    },
+    # --- Clearwater Beach, FL (NOAA CO-OPS 8726724) ---
+    {
+        "group_id": "grp_clearwater",
+        "locid": "8726724",
+        "locname": "Clearwater Beach",
+        "latitude": 27.9783,
+        "longitude": -82.8317,
+    },
+    # --- Corpus Christi, TX (NOAA CO-OPS 8775223 / 8775302) ---
+    {
+        "group_id": "grp_corpuschristi",
+        "locid": "8775223",
+        "locname": "Harbor Island",
+        "latitude": 27.844028,
+        "longitude": -97.06956,
+    },
+    {
+        "group_id": "grp_corpuschristi",
+        "locid": "8775302",
+        "locname": "TX Aquarium",
+        "latitude": 27.8125,
+        "longitude": -97.38861,
+    },
+    # --- Gator (FL Treasure Coast) ---
+    {
+        "group_id": "grp_gator",
+        "locid": "9990071",
+        "locname": "Gator Dredge",
+        "latitude": 28.139164,
+        "longitude": -80.615575,
+    },
+    {
+        "group_id": "grp_gator",
+        "locid": "9990072",
+        "locname": "Gator DMMA",
+        "latitude": 28.051545,
+        "longitude": -80.586916,
+    },
+    {
+        "group_id": "grp_gator",
+        "locid": "9990073",
+        "locname": "Gator Micco",
+        "latitude": 27.873853,
+        "longitude": -80.49251,
+    },
+    # --- Hertz coastal locations (NOAA CO-OPS 8726607 / 8761927) ---
     {
         "group_id": "grp_hertz",
         "locid": "8726607",
@@ -145,25 +264,74 @@ DEFAULT_MONITORED_LOCATIONS: list[dict[str, Any]] = [
         "latitude": 30.027222,
         "longitude": -90.113335,
     },
-    # Port Richey tide location (NOAA CO-OPS station 8727001,
-    # Middle Pithlachascotee River / New Port Richey FL —
-    # see migration 20260822000001_portrichey_customer_profile.sql).
-    {
-        "group_id": "grp_portrichey",
-        "locid": "87267241",
-        "locname": "Port Richey",
-        "latitude": 28.2483,
-        "longitude": -82.7233,
-    },
-    # Manson Vermilion coastal location (NOAA CO-OPS station 8766072,
-    # Calcasieu Pass / Vermilion Bay LA —
-    # see migration 20260824000001_manson_customer_profile.sql).
+    # --- Manson Vermilion (NOAA CO-OPS 8766072, Calcasieu Pass LA) ---
     {
         "group_id": "grp_manson",
         "locid": "8766072",
         "locname": "Manson Vermilion",
         "latitude": 29.475706,
         "longitude": -92.319396,
+    },
+    # --- Mobile Bay, AL (NOAA CO-OPS 8736897) ---
+    {
+        "group_id": "grp_mobilebay",
+        "locid": "8736897",
+        "locname": "Mobile Bay",
+        "latitude": 30.6495,
+        "longitude": -88.05811,
+    },
+    # --- Ocean Cay, Bahamas — operational_status excluded (no TC panel) ---
+    {
+        "group_id": "grp_oceanCay",
+        "locid": "9990061",
+        "locname": "Ocean Cay Port",
+        "latitude": 25.4209,
+        "longitude": -79.2067,
+    },
+    {
+        "group_id": "grp_oceanCay",
+        "locid": "9990062",
+        "locname": "Ocean Cay West",
+        "latitude": 25.4209,
+        "longitude": -79.2067,
+    },
+    # --- Pascagoula, MS (East Bank / West Bank / Y Intersection) ---
+    {
+        "group_id": "grp_pascagoula",
+        "locid": "9990064",
+        "locname": "East Bank",
+        "latitude": 30.323564,
+        "longitude": -88.513381,
+    },
+    {
+        "group_id": "grp_pascagoula",
+        "locid": "9990065",
+        "locname": "West Bank",
+        "latitude": 30.344597,
+        "longitude": -88.567164,
+    },
+    {
+        "group_id": "grp_pascagoula",
+        "locid": "9990066",
+        "locname": "Y Intersection",
+        "latitude": 30.287917,
+        "longitude": -88.513333,
+    },
+    # --- Penobscot Bay, ME ---
+    {
+        "group_id": "grp_penobscot",
+        "locid": "9990069",
+        "locname": "Penobscot Bay",
+        "latitude": 44.1873,
+        "longitude": -68.9211,
+    },
+    # --- Port Richey, FL (NOAA CO-OPS 8727001) ---
+    {
+        "group_id": "grp_portrichey",
+        "locid": "87267241",
+        "locname": "Port Richey",
+        "latitude": 28.2483,
+        "longitude": -82.7233,
     },
 ]
 
@@ -264,6 +432,10 @@ class NHCStorm:
         self.headline: str | None = None
         self.advisory_number: int | None = None
         self.advisory_time: datetime | None = None
+        # Publication (RSS pubDate) time of the advisory.  NHC names the cone
+        # graphic with the product transmission time (DDHHMM) — the pubDate —
+        # which differs from the "Issued at HHHH UTC" synoptic time.
+        self.advisory_pub_time: datetime | None = None
         self.public_advisory_url: str | None = None
         self.forecast_positions: list[dict[str, Any]] = []
 
@@ -346,6 +518,46 @@ def _parse_forecast_advisory(storm: NHCStorm, description: str) -> None:
         })
 
 
+def _parse_advisory_issue_time(text: str) -> datetime | None:
+    """Parse the wall-clock issue time from a Forecast Advisory header.
+
+    Example header line::
+
+        Issued at 2100 UTC WED OCT 07 2026
+
+    The advisory issue time is preferred over the RSS ``pubDate`` because it
+    is the timestamp NHC uses for the forecast periods and the cone graphic
+    filename.  Returns None when the header cannot be parsed.
+    """
+    m = re.search(
+        r"Issued at (\d{2})(\d{2}) UTC \w{3} (\w{3} \d{2} \d{4})",
+        text,
+    )
+    if not m:
+        return None
+    try:
+        return datetime.strptime(
+            f"{m.group(1)}:{m.group(2)} {m.group(3)}",
+            "%H:%M %b %d %Y",
+        ).replace(tzinfo=timezone.utc)
+    except ValueError:
+        return None
+
+
+_ATCF_ID_RE = re.compile(r"\b([A-Z]{2}\d{6})\b")
+
+
+def _extract_atcf_id(*texts: str | None) -> str | None:
+    """Return the first ATCF cyclone id (e.g. 'AL092026') found in *texts*."""
+    for text in texts:
+        if not text:
+            continue
+        m = _ATCF_ID_RE.search(text)
+        if m:
+            return m.group(1)
+    return None
+
+
 def parse_storms_from_rss(basin: str, xml_content: str) -> list[NHCStorm]:
     """Parse the NHC RSS feed XML and return a list of active storms."""
     storms: list[NHCStorm] = []
@@ -357,6 +569,31 @@ def parse_storms_from_rss(basin: str, xml_content: str) -> list[NHCStorm]:
     except ET.ParseError as exc:
         log.error("Failed to parse XML for %s: %s", basin, exc)
         return storms
+
+    # Index the machine-readable forecast track by ATCF id.  The "Forecast
+    # Advisory" RSS items carry the ``FORECAST VALID ...`` track text, but
+    # (unlike the "Summary" items) they do NOT contain an <nhc:Cyclone>
+    # element, so the cyclone loop below would otherwise skip them entirely
+    # and every storm would end up with zero forecast positions — reducing
+    # threat detection to the current-center proximity test only.
+    advisory_tracks: dict[
+        str, tuple[str, datetime | None, int | None, datetime | None]
+    ] = {}
+    for item in root.findall(".//item"):
+        title = item.findtext("title") or ""
+        if "Forecast Advisory" not in title:
+            continue
+        desc = item.findtext("description") or ""
+        atcf = _extract_atcf_id(title, desc)
+        if not atcf:
+            continue
+        adv_no_m = re.search(r"Advisory\s+Number\s+(\d+)", title)
+        advisory_tracks[atcf] = (
+            desc,
+            _parse_advisory_issue_time(desc),
+            int(adv_no_m.group(1)) if adv_no_m else None,
+            _parse_nhc_datetime(item.findtext("pubDate") or ""),
+        )
 
     # Find all items with nhc:Cyclone elements
     ns = {"nhc": NHCS_NS}
@@ -431,7 +668,13 @@ def parse_storms_from_rss(basin: str, xml_content: str) -> list[NHCStorm]:
             if m:
                 storm.advisory_number = int(m.group(1))
             if pubdate_el is not None and pubdate_el.text:
-                storm.advisory_time = _parse_nhc_datetime(pubdate_el.text)
+                pub_dt = _parse_nhc_datetime(pubdate_el.text)
+                storm.advisory_time = pub_dt
+                if pub_dt is not None and storm.advisory_pub_time is None:
+                    # NHC stamps the cone graphic with the public advisory's
+                    # transmission time (DDHHMM), e.g. 072049 — not the
+                    # Forecast Advisory's 072048 nor the 2100 UTC issue time.
+                    storm.advisory_pub_time = pub_dt
             if link_el is not None and link_el.text:
                 storm.public_advisory_url = link_el.text.strip()
 
@@ -448,6 +691,8 @@ def parse_storms_from_rss(basin: str, xml_content: str) -> list[NHCStorm]:
             # Look at the pubDate for advisory time
             if pubdate_el is not None and pubdate_el.text:
                 storm.advisory_time = _parse_nhc_datetime(pubdate_el.text)
+                if storm.advisory_time is not None and storm.advisory_pub_time is None:
+                    storm.advisory_pub_time = storm.advisory_time
             if link_el is not None and link_el.text and "graphics" not in link_el.text:
                 storm.public_advisory_url = link_el.text.strip()
 
@@ -463,10 +708,35 @@ def parse_storms_from_rss(basin: str, xml_content: str) -> list[NHCStorm]:
                     existing.advisory_time = storm.advisory_time
                 if storm.public_advisory_url is not None:
                     existing.public_advisory_url = storm.public_advisory_url
+                if storm.advisory_pub_time is not None:
+                    existing.advisory_pub_time = storm.advisory_pub_time
                 if storm.forecast_positions:
                     existing.forecast_positions = storm.forecast_positions
+                target = existing
             else:
                 storms.append(storm)
+                target = storm
+
+            # Attach the forecast track parsed from the Forecast Advisory item
+            # (indexed in the pre-pass above).  The advisory's own issue time
+            # is used so the forecast-hour deltas — and therefore the
+            # interpolated cone radii — are exact.
+            advisory = advisory_tracks.get(storm.atcf_id)
+            if advisory is not None:
+                (
+                    advisory_text,
+                    advisory_issue_time,
+                    advisory_number,
+                    advisory_pub_time,
+                ) = advisory
+                if advisory_issue_time is not None:
+                    target.advisory_time = advisory_issue_time
+                if advisory_number is not None:
+                    target.advisory_number = advisory_number
+                if target.advisory_pub_time is None and advisory_pub_time is not None:
+                    target.advisory_pub_time = advisory_pub_time
+                target.forecast_positions = []
+                _parse_forecast_advisory(target, advisory_text)
 
     return storms
 
@@ -475,50 +745,61 @@ def parse_storms_from_rss(basin: str, xml_content: str) -> list[NHCStorm]:
 # Official NHC forecast cone graphic URL construction
 # ---------------------------------------------------------------------------
 
+# NHC storm-graphics directory prefix by ATCF basin code.  The directory is
+# named from the ATCF id's storm number (AL092026 -> AT09), *not* from the RSS
+# <nhc:wallet> (which is only used for the interactive graphics page URLs,
+# e.g. graphics_at4+shtml).
+_GRAPHICS_DIR_PREFIX: dict[str, str] = {"AL": "AT", "EP": "EP", "CP": "CP"}
+
+
+def _graphics_dir(atcf_id: str | None) -> str | None:
+    """Return the NHC storm-graphics directory for an ATCF id (AL092026 -> AT09)."""
+    if not atcf_id or len(atcf_id) < 4:
+        return None
+    prefix = _GRAPHICS_DIR_PREFIX.get(atcf_id[:2].upper())
+    number = atcf_id[2:4]
+    if not prefix or not number.isdigit():
+        return None
+    return f"{prefix}{number}"
+
+
 def build_cone_graphic_url(storm: NHCStorm) -> str | None:
     """Build the official NHC forecast cone graphic URL for a storm.
 
-    URL pattern:
-      https://www.nhc.noaa.gov/storm_graphics/AT{NN}/refresh/{ATCF}_5day_cone+png/{ts}_5day_cone.png
+    Verified example (2026-10-07, AL092026 advisory 5):
+      https://www.nhc.noaa.gov/storm_graphics/AT09/refresh/AL092026_5day_cone+png/072049_5day_cone.png
 
     Where:
-      - NN = wallet number zero-padded to 2 digits (e.g., AT2 → AT02)
-      - ATCF = storm ATCF identifier (e.g., AL022026)
-      - ts = advisory timestamp in DD/HHMM format without slashes
-             derived from the advisory publication time
+      - the directory (AT09) comes from the ATCF id's storm number
+        (AL092026 -> AT09), *not* the RSS <nhc:wallet> (AT4);
+      - ts is the advisory *transmission* time in DD/HHMM — the RSS pubDate
+        (072049) — not the "Issued at HHHH UTC" synoptic time (2100).
 
-    Falls back to the general NHC graphics page URL if the advisory time
-    is not available.
+    Falls back to the interactive NHC graphics page (which *does* use the
+    wallet, e.g. graphics_at4+shtml) when the pieces are unavailable.
     """
-    if not storm.wallet or not storm.atcf_id:
+    if not storm.atcf_id:
         return None
 
-    # Extract wallet number
-    m = re.search(r"(\d+)$", storm.wallet)
-    if not m:
-        return None
-    wallet_num = int(m.group(1))
-
-    # Build the cone graphic URL
-    wallet_dir = f"AT{wallet_num:02d}"
     atcf = storm.atcf_id
+    graphics_dir = _graphics_dir(atcf)
+    pub_time = storm.advisory_pub_time or storm.advisory_time
 
-    if storm.advisory_time:
-        ts = storm.advisory_time.strftime("%d%H%M")
-        url = (
+    if graphics_dir and pub_time:
+        ts = pub_time.strftime("%d%H%M")
+        return (
             f"https://www.nhc.noaa.gov/storm_graphics/"
-            f"{wallet_dir}/refresh/{atcf}_5day_cone+png/"
+            f"{graphics_dir}/refresh/{atcf}_5day_cone+png/"
             f"{ts}_5day_cone.png"
         )
-    else:
-        # Fallback: link to the graphics page
-        wallet_lower = storm.wallet.lower()
-        url = (
-            f"https://www.nhc.noaa.gov/refresh/"
-            f"graphics_{wallet_lower}+shtml/?cone"
-        )
 
-    return url
+    # Fallback: interactive graphics page (uses the wallet, e.g. at4).
+    if storm.wallet:
+        return (
+            f"https://www.nhc.noaa.gov/refresh/"
+            f"graphics_{storm.wallet.lower()}+shtml/?cone"
+        )
+    return None
 
 
 def build_info_url(storm: NHCStorm) -> str | None:
@@ -636,22 +917,27 @@ def evaluate_threat(
 # Database operations
 # ---------------------------------------------------------------------------
 
-def get_monitored_locations(conn_str: str | None) -> list[dict[str, Any]]:
+def get_monitored_locations(
+    conn_str: str | None,
+) -> tuple[list[dict[str, Any]], bool]:
     """Read monitored locations from the database.
 
-    Falls back to DEFAULT_MONITORED_LOCATIONS if the DB is unavailable.
-    Only returns locations that have non-NULL coordinates.
+    Returns ``(locations, from_db)``.  Falls back to
+    DEFAULT_MONITORED_LOCATIONS when the DB is unavailable, and reports
+    ``from_db=False`` so callers never run destructive location-scoped
+    cleanup off that partial fallback list.  Only locations with non-NULL
+    coordinates are returned.
     """
     locations = list(DEFAULT_MONITORED_LOCATIONS)
 
     if not conn_str:
-        return locations
+        return locations, False
 
     try:
         import psycopg2
     except ImportError:
         log.warning("psycopg2 not available, using default locations only")
-        return locations
+        return locations, False
 
     sql = """
         SELECT group_id, locid, locname, latitude, longitude
@@ -674,11 +960,50 @@ def get_monitored_locations(conn_str: str | None) -> list[dict[str, Any]]:
                     for row in cur.fetchall()
                 ]
                 if db_locations:
-                    return db_locations
+                    _check_fallback_drift(db_locations)
+                    return db_locations, True
     except Exception as exc:
         log.warning("Failed to query forecast_locations: %s", exc)
 
-    return locations
+    return locations, False
+
+
+def _check_fallback_drift(db_locations: list[dict[str, Any]]) -> None:
+    """Warn when DEFAULT_MONITORED_LOCATIONS disagrees with the database.
+
+    The fallback list is a hand-maintained mirror, so it drifts as locations
+    are added or edited.  Drift used to be silent — nine monitored groups were
+    missing from the fallback for months without any signal.  This makes the
+    divergence visible on every run instead: the fetch is the one place that
+    knows both lists.
+
+    Non-fatal by design; the database is always authoritative when readable.
+    """
+    db_keys = {(loc["group_id"], loc["locid"]) for loc in db_locations}
+    fb_keys = {(loc["group_id"], loc["locid"]) for loc in DEFAULT_MONITORED_LOCATIONS}
+
+    missing = sorted(db_keys - fb_keys)   # monitored in DB, absent from fallback
+    stale = sorted(fb_keys - db_keys)     # in fallback, not monitored in DB
+
+    if missing:
+        log.warning(
+            "DEFAULT_MONITORED_LOCATIONS is missing %d monitored location(s) "
+            "(degraded-mode fallback will skip them): %s",
+            len(missing),
+            ", ".join(f"{g}/{l}" for g, l in missing),
+        )
+    if stale:
+        log.warning(
+            "DEFAULT_MONITORED_LOCATIONS has %d stale entry/entries "
+            "(present in fallback but not monitored in the DB): %s",
+            len(stale),
+            ", ".join(f"{g}/{l}" for g, l in stale),
+        )
+    if not missing and not stale:
+        log.info(
+            "DEFAULT_MONITORED_LOCATIONS matches the database (%d locations)",
+            len(db_keys),
+        )
 
 
 def write_storm_status(
@@ -686,14 +1011,16 @@ def write_storm_status(
     storms: list[NHCStorm],
     locations: list[dict[str, Any]],
     dry_run: bool = False,
+    locations_from_db: bool = False,
 ) -> None:
     """Write storm status and threat evaluations to the database.
 
     For each (storm, location) pair, evaluates the threat and upserts
     a row into tropical_cyclone_status.
 
-    After processing, removes any rows for storms that are no longer
-    in the active NHC feed.
+    After processing, removes rows for storms that are no longer in the
+    active NHC feed and — when ``locations_from_db`` is set, so the complete
+    monitored set is known — rows for locations that are no longer monitored.
     """
     active_atcf_ids: set[str] = set()
 
@@ -730,9 +1057,16 @@ def write_storm_status(
                 graphic_url, info_url,
             )
 
-    # Clean up storms that are no longer active
+    # Clean up storms that are no longer active, plus — only when the full
+    # monitored set was read from the DB — locations that are no longer
+    # monitored, so they don't leave orphan rows behind.
     if not dry_run and conn_str and active_atcf_ids:
-        _cleanup_stale_storms(conn_str, active_atcf_ids)
+        monitored_keys = (
+            {f"{loc['group_id']}/{loc['locid']}" for loc in locations}
+            if locations_from_db
+            else None
+        )
+        _cleanup_stale_storms(conn_str, active_atcf_ids, monitored_keys)
 
 
 def _upsert_threat_row(
@@ -827,25 +1161,46 @@ def _upsert_threat_row(
         )
 
 
-def _cleanup_stale_storms(conn_str: str, active_atcf_ids: set[str]) -> None:
-    """Remove rows for storms that are no longer tracked by NHC."""
+def _cleanup_stale_storms(
+    conn_str: str,
+    active_atcf_ids: set[str],
+    monitored_keys: set[str] | None = None,
+) -> None:
+    """Remove rows for storms that are no longer tracked by NHC.
+
+    When ``monitored_keys`` is supplied — a set of ``"group_id/locid"``
+    strings for the *complete* monitored location set — rows for locations
+    that are no longer monitored are removed as well.  It is deliberately
+    optional so a partial fallback location list can never trigger a
+    destructive delete.
+    """
     try:
         import psycopg2
     except ImportError:
         return
 
-    sql = """
+    where = "atcf_id <> ALL(%s)"
+    params: list[Any] = [list(active_atcf_ids)]
+    if monitored_keys is not None:
+        where += " OR (group_id || '/' || locid) <> ALL(%s)"
+        params.append(list(monitored_keys))
+
+    sql = f"""
         DELETE FROM public.tropical_cyclone_status
-        WHERE atcf_id != ALL(%s);
+        WHERE {where};
     """
     try:
         with psycopg2.connect(conn_str) as conn:
             with conn.cursor() as cur:
-                cur.execute(sql, (list(active_atcf_ids),))
+                cur.execute(sql, tuple(params))
                 deleted = cur.rowcount
             conn.commit()
         if deleted:
-            log.info("Cleaned up %d stale storm row(s)", deleted)
+            log.info(
+                "Cleaned up %d stale row(s) "
+                "(storms/locations no longer tracked)",
+                deleted,
+            )
     except Exception as exc:
         log.error("Failed to clean up stale storms: %s", exc)
 
@@ -947,7 +1302,7 @@ def main() -> None:
                 log.info("    T+%dh: %.1fN %.1fW", fp["fhr"], fp["lat"], fp["lon"])
 
     # Get monitored locations
-    locations = get_monitored_locations(conn_str)
+    locations, locations_from_db = get_monitored_locations(conn_str)
     log.info("Monitored locations: %d", len(locations))
     for loc in locations:
         log.info(
@@ -957,7 +1312,13 @@ def main() -> None:
         )
 
     # Evaluate threats and write to database
-    write_storm_status(conn_str, all_storms, locations, dry_run=args.dry_run)
+    write_storm_status(
+        conn_str,
+        all_storms,
+        locations,
+        dry_run=args.dry_run,
+        locations_from_db=locations_from_db,
+    )
 
     if args.dry_run:
         log.info("Dry-run complete. No changes written to the database.")
