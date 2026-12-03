@@ -16,10 +16,18 @@
 
 name: supabase
 
+# Cap container log growth (json-file has no size limit by default).
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   grafana:
     container_name: supabase-grafana
     image: grafana/grafana-oss:latest
+    logging: *default-logging
     restart: unless-stopped
     healthcheck:
       test: ["CMD-SHELL", "wget -q --spider http://localhost:3000/api/health || exit 1"]
@@ -31,6 +39,10 @@ services:
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD}
       GF_APP_TITLE: Skywind Solutions
       # SMTP settings for Grafana unified alerting email notifications.
+      # NOTE: left disabled on purpose - outbound SMTP (25/465/587) is blocked
+      # from this host, so the `email` contact point cannot deliver.  Alert
+      # notifications go out through the alerts sidecar's SendGrid relay
+      # instead; see provisioning/alerting/admin-contact-points.yaml.
       GF_SMTP_ENABLED: ${GRAFANA_SMTP_ENABLED:-false}
       GF_SMTP_HOST: ${GRAFANA_SMTP_HOST:-}
       GF_SMTP_USER: ${GRAFANA_SMTP_USER:-}
@@ -55,6 +67,10 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       # Recipient list used by provisioned alert contact points.
       ALERT_EMAIL_TO: ${ALERT_EMAIL_TO:-admin@example.com}
+      # Shared secret for the alerts-sidecar webhook relay. Injected into the
+      # provisioned contact point as an `Authorization: Bearer` header, so
+      # Grafana can POST notifications to a publicly routed endpoint safely.
+      GRAFANA_WEBHOOK_TOKEN: ${GRAFANA_WEBHOOK_TOKEN:-}
       # Image rendering (dashboard/panel PNG export via /render). Grafana
       # delegates to the grafana-image-renderer service below over the compose
       # network, and the renderer loads the dashboard back from the callback
@@ -103,6 +119,7 @@ services:
   grafana-image-renderer:
     container_name: supabase-grafana-image-renderer
     image: grafana/grafana-image-renderer:latest
+    logging: *default-logging
     restart: unless-stopped
     environment:
       # One browser worker is enough for occasional renders and keeps memory low.

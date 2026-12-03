@@ -4,7 +4,11 @@
 # Environment variables (e.g. ${POSTGRES_PASSWORD}) are expanded at runtime.
 #
 # Connection target: supabase-db:5432 (internal Docker network)
-# User: postgres (superuser — scope to a read-only role before production use)
+# User: grafana_ro - dedicated read-only role with statement_timeout = 15s and
+#       default_transaction_read_only = on, so a runaway panel or alert-rule
+#       query fails fast instead of pinning a CPU core. Created by migration
+#       db/migrations/20261110000002_grafana_readonly_role.sql (it reuses
+#       POSTGRES_PASSWORD, so no extra secret is required).
 # Database: postgres (default Supabase/PostgREST database)
 
 apiVersion: 1
@@ -14,7 +18,7 @@ datasources:
     type: postgres
     uid: supabase-postgres
     url: supabase-db:5432
-    user: postgres
+    user: grafana_ro
     secureJsonData:
       password: ${POSTGRES_PASSWORD}
     jsonData:

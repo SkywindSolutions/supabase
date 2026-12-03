@@ -4,10 +4,13 @@ groups:
   - orgId: 1
     name: server-threshold-alerts
     folder: Internal Dashboards
-    interval: 1m
+    # 5m (was 1m): every rule here uses `for: 5m`+ so a 1-minute evaluation
+    # added no detection value, and the PostgreSQL rule below was re-running a
+    # full scan of forecast_data (14.5 s mean) every single minute.
+    interval: 5m
     rules:
-      - uid: cpu_usage_gt_80
-        title: CPU usage above 80%
+      - uid: cpu_usage_gt_75
+        title: CPU usage above 75%
         condition: B
         data:
           - refId: A
@@ -33,7 +36,7 @@ groups:
               conditions:
                 - evaluator:
                     params:
-                      - 80
+                      - 75
                     type: gt
                   operator:
                     type: and
@@ -58,8 +61,8 @@ groups:
         execErrState: Error
         for: 5m
         annotations:
-          summary: CPU usage is above 80%
-          description: CPU usage has remained above 80% for 5 minutes on {{ $labels.instance }}.
+          summary: CPU usage is above 75%
+          description: CPU usage has remained above 75% for 5 minutes on {{ $labels.instance }}.
         labels:
           severity: critical
           team: infra
@@ -180,6 +183,70 @@ groups:
           severity: warning
           team: infra
 
+      # Warning tier for the data volume. /mnt/volume_nyc1_01 holds every Docker
+      # volume (including the Grafana DB and the Postgres data directory), so it
+      # is the filesystem that actually fills up; the 80% rule below is the
+      # critical tier of the same measurement. Two tiers means a disk that sits
+      # between 75% and 80% sends a warning every repeat_interval and an
+      # additional critical email; collapse to one rule if that is too noisy.
+      - uid: nyc_volume_usage_gt_75
+        title: /mnt/volume_nyc1_01 usage above 75%
+        condition: B
+        data:
+          - refId: A
+            datasourceUid: prometheus
+            relativeTimeRange:
+              from: 300
+              to: 0
+            model:
+              editorMode: code
+              expr: (1 - (node_filesystem_avail_bytes{mountpoint="/mnt/volume_nyc1_01",fstype!~"tmpfs|overlay|squashfs"} / node_filesystem_size_bytes{mountpoint="/mnt/volume_nyc1_01",fstype!~"tmpfs|overlay|squashfs"})) * 100
+              instant: true
+              intervalMs: 1000
+              legendFormat: "{{instance}}"
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: B
+            datasourceUid: __expr__
+            relativeTimeRange:
+              from: 0
+              to: 0
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 75
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - A
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: B
+              type: classic_conditions
+        dashboardUid: internal-server-stats
+        panelId: 4
+        noDataState: NoData
+        execErrState: Error
+        for: 5m
+        annotations:
+          summary: /mnt/volume_nyc1_01 usage is above 75%
+          description: /mnt/volume_nyc1_01 usage has remained above 75% for 5 minutes on {{ $labels.instance }}.
+        labels:
+          severity: warning
+          team: infra
+
       - uid: nyc_volume_usage_gt_80
         title: /mnt/volume_nyc1_01 usage above 80%
         condition: B
@@ -252,32 +319,40 @@ groups:
                 type: postgres
                 uid: supabase-postgres
               editorMode: code
-              format: table
+              # time_series (not table): one series per location/product/model,
+              # so a classic condition yields ONE alert instance PER STALE ROW
+              # and the email can name each site.  A single numeric column in
+              # table format would be reduced to the last row only.
+              format: time_series
               intervalMs: 1000
               maxDataPoints: 43200
               rawQuery: true
+              # Source is the VIEW, not the materialized view.  The view is the
+              # only place that applies the "disabled site" exclusions
+              # (customer_groups.metadata->operational_status->excluded), so a
+              # site an operator has switched off never raises this alert.
+              # It is ~90 rows over the hourly-refreshed MV, so it stays cheap;
+              # the old MAX(startdt) GROUP BY parallel-seq-scanned all of
+              # forecast_data (~14.5 s) once per evaluation.
+              #
+              # "No new forecast pushed" = newest INGESTED row for the site.
+              # latest_ingest_time matches the dashboard's own Ingest Status
+              # column and its 6-hour warning; latest_successful_startdt is the
+              # fallback for models that record no ingest timestamp.
+              #
+              # tide_astro is excluded deliberately: it is a deterministic
+              # astronomical series regenerated on its own cadence (currently
+              # ~19-20 h old at every site) and the dashboard already reports it
+              # as OK.  Including it would fire for every healthy location.
               rawSql: |
-                WITH latest_runs AS (
-                  SELECT
-                    group_id,
-                    locid,
-                    locname,
-                    MAX(startdt) AS latest_run_at
-                  FROM forecast_data
-                  WHERE startdt IS NOT NULL
-                    AND group_id IS NOT NULL
-                    AND locid IS NOT NULL
-                    AND locname IS NOT NULL
-                  GROUP BY group_id, locid, locname
-                )
                 SELECT
-                  group_id,
-                  locid,
-                  locname,
-                  EXTRACT(EPOCH FROM (NOW() - latest_run_at)) / 3600 AS hours_since_latest_run
-                FROM latest_runs
-                WHERE latest_run_at < NOW() - INTERVAL '6 hours'
-                ORDER BY hours_since_latest_run DESC
+                  NOW() AS "time",
+                  EXTRACT(EPOCH FROM (NOW() - COALESCE(latest_ingest_time, latest_successful_startdt))) / 3600 AS "value",
+                  group_id || ' / ' || locname || ' [' || product || ' / ' || model || ']' AS "metric"
+                FROM public.v_operational_forecast_status
+                WHERE model <> 'tide_astro'
+                  AND COALESCE(latest_ingest_time, latest_successful_startdt) < NOW() - INTERVAL '6 hours'
+                ORDER BY "value" DESC
               refId: A
           - refId: B
             datasourceUid: __expr__
@@ -311,8 +386,8 @@ groups:
         execErrState: Error
         for: 10m
         annotations:
-          summary: Forecast data has not refreshed for a location
-          description: "{{ $labels.group_id }} / {{ $labels.locid }} ({{ $labels.locname }}) has not received a model run in more than 6 hours."
+          summary: Forecast data has not refreshed for a site
+          description: "{{ $labels.metric }} has not received a new forecast in more than 6 hours."
         labels:
           severity: critical
           team: infra

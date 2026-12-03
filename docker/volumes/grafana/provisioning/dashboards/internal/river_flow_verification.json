@@ -1,0 +1,1051 @@
+{
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": {
+          "type": "grafana",
+          "uid": "-- Grafana --"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "description": "INTERNAL. Forecast vs. observed river flow for the four grp_river gauges, over the 2021-2025 test record (source = 'past_record', not loaded yet). This is the only river dashboard that draws measured flow; the customer dashboard river_flow-grp_river is forecast only.",
+  "editable": false,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "id": null,
+  "links": [],
+  "panels": [
+    {
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "id": 904,
+      "panels": [],
+      "title": "Live: Observed (last 30 days) vs. Current Forecast",
+      "type": "row"
+    },
+    {
+      "datasource": {
+        "type": "postgres",
+        "uid": "supabase-postgres"
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 24,
+        "x": 0,
+        "y": 1
+      },
+      "id": 40,
+      "options": {
+        "code": {
+          "language": "html",
+          "showLineNumbers": false,
+          "showMiniMap": false
+        },
+        "content": "<div style=\"padding:2px 8px;font-size:13px;line-height:1.5;\">\n<b>INTERNAL \u2014 the only river view that draws measured flow.</b> The customer\ndashboard (<code>river_flow-grp_river</code>) is forecast-only, the same as every\nother customer product.\n<br><b>What the orange line is.</b> Observed USGS daily mean flow for the 30\ndays the newest run was conditioned on (D&minus;30 to D&minus;1). That is the\nmodel's <i>input</i> history, so it ends the day before the forecast starts and\nnever overlaps it: it shows whether the forecast begins from where the river\nactually is, not how skilful the forecast was. Gaps are days USGS published\nnothing &mdash; usually ice at these gauges &mdash; and are drawn as gaps, never\nas zero.\n<br><b>Caveat on the orange line.</b> Recent USGS values are\n<i>provisional</i>, and in winter many are USGS <i>estimates</i> computed from a\nrating curve through ice, so a winter value can be wrong by tens of percent\nwithout looking wrong. Judge a bad-looking forecast against the gap pattern\nbefore concluding the model is at fault: a missing day upstream of an outsized\nforecast is the usual explanation.\n</div>",
+        "mode": "html"
+      },
+      "title": "",
+      "type": "text"
+    },
+    {
+      "datasource": {
+        "type": "postgres",
+        "uid": "supabase-postgres"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "Daily mean flow (cfs)",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "always",
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "suffix: cfs"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "mean_cfs"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Ensemble mean flow"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: cfs"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "solid"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "always"
+              },
+              {
+                "id": "custom.pointSize",
+                "value": 5
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "p95_cfs"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "90% Prediction Interval (5th to 95th percentile)"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: cfs"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "light-blue"
+                }
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "dash": [
+                    10,
+                    10
+                  ],
+                  "fill": "dash"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "custom.fillBelowTo",
+                "value": "p05_cfs"
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 12
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "auto"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "p05_cfs"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "90% interval (lower bound)"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: cfs"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "light-blue"
+                }
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "dash": [
+                    10,
+                    10
+                  ],
+                  "fill": "dash"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "auto"
+              },
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": true,
+                  "tooltip": false,
+                  "viz": false
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "observed_cfs"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Observed daily mean flow (USGS)"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: cfs"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "solid"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "always"
+              },
+              {
+                "id": "custom.spanNulls",
+                "value": false
+              },
+              {
+                "id": "custom.insertNulls",
+                "value": false
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 12,
+        "w": 24,
+        "x": 0,
+        "y": 6
+      },
+      "id": 41,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "supabase-postgres"
+          },
+          "editorMode": "code",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "WITH src AS (\n  SELECT\n    (r.valid_date::timestamp + INTERVAL '12 hours') AT TIME ZONE 'America/Denver' AS ts,\n    r.mean_cfs,\n    r.p05_cfs,\n    r.p95_cfs\n  FROM public.river_forecast r\n  WHERE\n    r.group_id = 'grp_river'\n    AND r.source = 'live'\n    AND r.gauge = '$gauge'\n    AND r.forecast_date = (\n      SELECT MAX(f.forecast_date)\n      FROM public.river_forecast f\n      WHERE f.group_id = 'grp_river' AND f.source = 'live'\n        AND f.gauge = '$gauge'\n    )\n)\nSELECT\n  src.ts AS \"time\",\n  src.mean_cfs,\n  src.p05_cfs,\n  src.p95_cfs\nFROM src\nWHERE $__timeFilter(src.ts)\nORDER BY src.ts",
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "supabase-postgres"
+          },
+          "editorMode": "code",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "WITH run AS (\n  SELECT MAX(forecast_date) AS d\n  FROM public.river_forecast\n  WHERE group_id = 'grp_river' AND source = 'live' AND gauge = '$gauge'\n), src AS (\n  SELECT\n    ((o.obs_date::timestamp + INTERVAL '12 hours')\n       AT TIME ZONE 'America/Denver') AS ts,\n    o.cfs AS observed_cfs\n  FROM public.river_observed o\n  WHERE\n    o.group_id = 'grp_river'\n    AND o.gauge = '$gauge'\n    AND o.obs_date >= (SELECT d FROM run) - 30\n    AND o.obs_date <  (SELECT d FROM run)\n)\nSELECT\n  src.ts AS \"time\",\n  src.observed_cfs\nFROM src\nWHERE $__timeFilter(src.ts)\nORDER BY src.ts",
+          "refId": "B"
+        }
+      ],
+      "title": "Observed Flow Into the Current Forecast \u2014 ${gauge:text}",
+      "type": "timeseries",
+      "description": "Orange: observed USGS daily mean flow for the 30 days the newest run was conditioned on (D-30 to D-1), so it does not overlap the forecast. Gaps are days USGS published nothing \u2014 usually ice \u2014 and are drawn as gaps, never as zero. Blue: the current forecast run (mean and 90 % interval)."
+    },
+    {
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 18
+      },
+      "id": 903,
+      "panels": [],
+      "title": "Forecast vs. Observed \u2014 2021-2025 Test Record (not loaded yet)",
+      "type": "row"
+    },
+    {
+      "datasource": {
+        "type": "postgres",
+        "uid": "supabase-postgres"
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 24,
+        "x": 0,
+        "y": 19
+      },
+      "id": 30,
+      "options": {
+        "code": {
+          "language": "html",
+          "showLineNumbers": false,
+          "showMiniMap": false
+        },
+        "content": "<div style=\"padding:2px 8px;font-size:13px;line-height:1.5;\">\n<b>INTERNAL ONLY &mdash; this is the only river view that draws observations.</b>\nThe customer dashboard (<code>river_flow-grp_river</code>) is forecast-only, the\nsame as every other customer product. Everything below reads\n<code>source&nbsp;=&nbsp;'past_record'</code>, which is not loaded into\n<code>river_forecast</code> yet, so these panels are empty until it is.\n<br><b>Provenance of that record, so it is not mistaken for a live forecast:</b>\nit was produced in <b>November 2026</b> using only the data that was available\non each date &mdash; GEFS as issued, observed weather to D&minus;3, and the snow\nmap of the day &mdash; <i>except</i> that the flow history it starts from is the\nUSGS record as later approved. It was not issued at the time and its forecasts\nwere not published in real time.\n</div>",
+        "mode": "html"
+      },
+      "title": "",
+      "type": "text"
+    },
+    {
+      "datasource": {
+        "type": "postgres",
+        "uid": "supabase-postgres"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "Daily mean flow (cfs)",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "always",
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "suffix: cfs"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "mean_cfs"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Ensemble mean (as issued)"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: cfs"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "solid"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              },
+              {
+                "id": "custom.pointSize",
+                "value": 5
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "p95_cfs"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "90% Prediction Interval (5th to 95th percentile)"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: cfs"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "light-blue"
+                }
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "dash": [
+                    10,
+                    10
+                  ],
+                  "fill": "dash"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "custom.fillBelowTo",
+                "value": "p05_cfs"
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 12
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "auto"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "p05_cfs"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "90% interval (lower bound)"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: cfs"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "light-blue"
+                }
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "dash": [
+                    10,
+                    10
+                  ],
+                  "fill": "dash"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "auto"
+              },
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": true,
+                  "tooltip": false,
+                  "viz": false
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "observed_cfs"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Observed daily mean flow"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: cfs"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "solid"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "always"
+              },
+              {
+                "id": "custom.spanNulls",
+                "value": false
+              },
+              {
+                "id": "custom.insertNulls",
+                "value": false
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 11,
+        "w": 24,
+        "x": 0,
+        "y": 24
+      },
+      "id": 31,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "supabase-postgres"
+          },
+          "editorMode": "code",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "WITH src AS (\n  SELECT\n    (r.valid_date::timestamp + INTERVAL '12 hours') AT TIME ZONE 'America/Denver' AS ts,\n    r.mean_cfs,\n    r.p05_cfs,\n    r.p95_cfs,\n    r.observed_cfs\n  FROM public.river_forecast r\n  WHERE\n    r.group_id = 'grp_river'\n    AND r.gauge = '$gauge'\n    AND r.source = 'past_record'\n    AND r.lead_day = $verify_lead\n)\nSELECT\n  src.ts AS \"time\",\n  src.mean_cfs,\n  src.p05_cfs,\n  src.p95_cfs,\n  src.observed_cfs\nFROM src\nWHERE $__timeFilter(src.ts)\nORDER BY src.ts",
+          "refId": "A"
+        }
+      ],
+      "title": "Forecast vs. Observed at Lead Day ${verify_lead} \u2014 2021-2025",
+      "type": "timeseries",
+      "description": "source = 'past_record'. One forecast trajectory per valid date, taken at the lead day selected above, so overlapping runs are never plotted as if each day were an independent forecast. Empty until the 2021-2025 record is loaded.",
+      "timeFrom": "now-6y",
+      "timeShift": null,
+      "hideTimeOverride": false
+    },
+    {
+      "datasource": {
+        "type": "postgres",
+        "uid": "supabase-postgres"
+      },
+      "description": "Mean error of the re-created 2021-2025 forecasts against approved USGS daily means, per lead day. Empty until source = 'past_record' rows are loaded.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "filterable": false,
+            "inspect": false
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^(Bias|MAE)$"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: cfs"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "MAE (% of observed)"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 35
+      },
+      "id": 32,
+      "options": {
+        "cellHeight": "sm",
+        "footer": {
+          "countRows": false,
+          "fields": "",
+          "reducer": [
+            "sum"
+          ],
+          "show": false
+        },
+        "showHeader": true
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "supabase-postgres"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT\n  lead_day                                                    AS \"Lead Day\",\n  count(*)                                                    AS \"Scored Days\",\n  round(avg(mean_cfs - observed_cfs)::numeric, 1)             AS \"Bias\",\n  round(avg(abs(mean_cfs - observed_cfs))::numeric, 1)        AS \"MAE\",\n  round((avg(abs(mean_cfs - observed_cfs))\n         / NULLIF(avg(observed_cfs), 0) * 100)::numeric, 1)   AS \"MAE (% of observed)\"\nFROM public.river_forecast\nWHERE\n  group_id = 'grp_river'\n  AND gauge = '$gauge'\n  AND source = 'past_record'\n  AND scored\n  AND observed_cfs IS NOT NULL\n  AND mean_cfs IS NOT NULL\nGROUP BY lead_day\nORDER BY lead_day",
+          "refId": "A"
+        }
+      ],
+      "title": "Accuracy by Lead Day \u2014 2021-2025 Test Record",
+      "type": "table"
+    }
+  ],
+  "refresh": "",
+  "schemaVersion": 39,
+  "tags": [
+    "internal",
+    "river",
+    "verification"
+  ],
+  "templating": {
+    "list": [
+      {
+        "current": {
+          "text": "SOUTH FORK PAYETTE RIVER AT LOWMAN, ID",
+          "value": "USGS-13235000"
+        },
+        "datasource": {
+          "type": "postgres",
+          "uid": "supabase-postgres"
+        },
+        "definition": "SELECT DISTINCT gauge AS __value, locname AS __text\nFROM public.river_forecast\nWHERE group_id = 'grp_river' AND source = 'live'\nORDER BY locname",
+        "hide": 0,
+        "includeAll": false,
+        "label": "Gauge",
+        "multi": false,
+        "name": "gauge",
+        "options": [],
+        "query": "SELECT DISTINCT gauge AS __value, locname AS __text\nFROM public.river_forecast\nWHERE group_id = 'grp_river' AND source = 'live'\nORDER BY locname",
+        "refresh": 2,
+        "regex": "",
+        "sort": 0,
+        "type": "query"
+      },
+      {
+        "current": {
+          "text": "1",
+          "value": "1"
+        },
+        "hide": 0,
+        "includeAll": false,
+        "label": "Verification lead (days)",
+        "multi": false,
+        "name": "verify_lead",
+        "options": [
+          {
+            "selected": false,
+            "text": "0",
+            "value": "0"
+          },
+          {
+            "selected": true,
+            "text": "1",
+            "value": "1"
+          },
+          {
+            "selected": false,
+            "text": "2",
+            "value": "2"
+          },
+          {
+            "selected": false,
+            "text": "3",
+            "value": "3"
+          },
+          {
+            "selected": false,
+            "text": "4",
+            "value": "4"
+          },
+          {
+            "selected": false,
+            "text": "5",
+            "value": "5"
+          },
+          {
+            "selected": false,
+            "text": "6",
+            "value": "6"
+          },
+          {
+            "selected": false,
+            "text": "7",
+            "value": "7"
+          },
+          {
+            "selected": false,
+            "text": "8",
+            "value": "8"
+          },
+          {
+            "selected": false,
+            "text": "9",
+            "value": "9"
+          },
+          {
+            "selected": false,
+            "text": "10",
+            "value": "10"
+          },
+          {
+            "selected": false,
+            "text": "11",
+            "value": "11"
+          },
+          {
+            "selected": false,
+            "text": "12",
+            "value": "12"
+          },
+          {
+            "selected": false,
+            "text": "13",
+            "value": "13"
+          },
+          {
+            "selected": false,
+            "text": "14",
+            "value": "14"
+          }
+        ],
+        "query": "0,1,2,3,4,5,6,7,8,9,10,11,12,13,14",
+        "type": "custom"
+      },
+      {
+        "current": {
+          "text": "",
+          "value": ""
+        },
+        "datasource": {
+          "type": "postgres",
+          "uid": "supabase-postgres"
+        },
+        "definition": "WITH r AS (\n  SELECT\n    f.forecast_date,\n    f.generated_utc,\n    f.anchor_day,\n    f.gridmet_newest_day,\n    f.snodas_age_days,\n    f.members,\n    -- Staleness has TWO causes and both must show, because they look identical\n    -- on the chart:\n    --   (a) THIS gauge is behind the newest run (the others succeeded)  ->\n    --       days_behind > 0;\n    --   (b) the whole group is behind (every site failed today)         ->\n    --       days_behind = 0 but the run itself is old.\n    -- A run older than *yesterday* whose slot has already passed today is\n    -- stale; before 09:15 local (16:15 UTC) today's run does not exist yet, so\n    -- yesterday's is correct and must NOT be flagged.\n    (NOW() AT TIME ZONE 'America/Denver')::date - f.forecast_date AS run_age_days,\n    (NOW() AT TIME ZONE 'America/Denver')::time > TIME '09:30'   AS slot_passed,\n    ((\n    SELECT MAX(forecast_date)\n    FROM public.river_forecast\n    WHERE group_id = 'grp_river' AND source = 'live'\n  ) - f.forecast_date)                AS group_behind\n  FROM public.river_forecast f\n  WHERE f.group_id = 'grp_river' AND f.source = 'live' AND f.gauge = '$gauge'\n  ORDER BY f.forecast_date DESC, f.lead_day\n  LIMIT 1\n), s AS (\n  SELECT\n    r.*,\n    GREATEST(\n      COALESCE(group_behind, 0),\n      CASE WHEN run_age_days >= 2 THEN run_age_days\n           WHEN run_age_days = 1 AND slot_passed THEN 1\n           ELSE 0 END\n    ) AS days_behind\n  FROM r\n)\nSELECT\n  'Forecast issued: ' || to_char(\n       generated_utc AT TIME ZONE 'America/Denver',\n       'Mon FMDD, YYYY, FMHH12:MI AM')\n  -- MST/MDT derived from the local offset rather than hardcoded, so the header\n  -- stays correct through the March and November clock changes.\n  || ' ' || CASE\n       WHEN (generated_utc AT TIME ZONE 'America/Denver')\n            - (generated_utc AT TIME ZONE 'UTC') = INTERVAL '-6 hours'\n       THEN 'MDT' ELSE 'MST' END\n  -- PLAIN TEXT ONLY.  Grafana HTML-escapes a variable's value when the text\n  -- panel interpolates it, so an entity or a <span> here renders as literal\n  -- markup (\"&amp;nbsp;\", \"<span ...\").  Emphasis is therefore carried by the\n  -- enclosing <div> in TITLE_HTML, never by markup inside the value.\n  || '  |  anchored '\n  || COALESCE(to_char(anchor_day, 'Mon FMDD, YYYY'), 'n/a')\n  || '  |  observed weather to '\n  || COALESCE(to_char(gridmet_newest_day, 'Mon FMDD, YYYY'), 'n/a')\n  || '  |  snow map '\n  || COALESCE(snodas_age_days::text, 'n/a') || ' day(s) old'\n  || '  |  ' || COALESCE(members::text, 'n/a')\n  || ' ensemble members'\nFROM s",
+        "hide": 2,
+        "includeAll": false,
+        "label": "Model Inputs",
+        "multi": false,
+        "name": "model_inputs",
+        "options": [],
+        "query": "WITH r AS (\n  SELECT\n    f.forecast_date,\n    f.generated_utc,\n    f.anchor_day,\n    f.gridmet_newest_day,\n    f.snodas_age_days,\n    f.members,\n    -- Staleness has TWO causes and both must show, because they look identical\n    -- on the chart:\n    --   (a) THIS gauge is behind the newest run (the others succeeded)  ->\n    --       days_behind > 0;\n    --   (b) the whole group is behind (every site failed today)         ->\n    --       days_behind = 0 but the run itself is old.\n    -- A run older than *yesterday* whose slot has already passed today is\n    -- stale; before 09:15 local (16:15 UTC) today's run does not exist yet, so\n    -- yesterday's is correct and must NOT be flagged.\n    (NOW() AT TIME ZONE 'America/Denver')::date - f.forecast_date AS run_age_days,\n    (NOW() AT TIME ZONE 'America/Denver')::time > TIME '09:30'   AS slot_passed,\n    ((\n    SELECT MAX(forecast_date)\n    FROM public.river_forecast\n    WHERE group_id = 'grp_river' AND source = 'live'\n  ) - f.forecast_date)                AS group_behind\n  FROM public.river_forecast f\n  WHERE f.group_id = 'grp_river' AND f.source = 'live' AND f.gauge = '$gauge'\n  ORDER BY f.forecast_date DESC, f.lead_day\n  LIMIT 1\n), s AS (\n  SELECT\n    r.*,\n    GREATEST(\n      COALESCE(group_behind, 0),\n      CASE WHEN run_age_days >= 2 THEN run_age_days\n           WHEN run_age_days = 1 AND slot_passed THEN 1\n           ELSE 0 END\n    ) AS days_behind\n  FROM r\n)\nSELECT\n  'Forecast issued: ' || to_char(\n       generated_utc AT TIME ZONE 'America/Denver',\n       'Mon FMDD, YYYY, FMHH12:MI AM')\n  -- MST/MDT derived from the local offset rather than hardcoded, so the header\n  -- stays correct through the March and November clock changes.\n  || ' ' || CASE\n       WHEN (generated_utc AT TIME ZONE 'America/Denver')\n            - (generated_utc AT TIME ZONE 'UTC') = INTERVAL '-6 hours'\n       THEN 'MDT' ELSE 'MST' END\n  -- PLAIN TEXT ONLY.  Grafana HTML-escapes a variable's value when the text\n  -- panel interpolates it, so an entity or a <span> here renders as literal\n  -- markup (\"&amp;nbsp;\", \"<span ...\").  Emphasis is therefore carried by the\n  -- enclosing <div> in TITLE_HTML, never by markup inside the value.\n  || '  |  anchored '\n  || COALESCE(to_char(anchor_day, 'Mon FMDD, YYYY'), 'n/a')\n  || '  |  observed weather to '\n  || COALESCE(to_char(gridmet_newest_day, 'Mon FMDD, YYYY'), 'n/a')\n  || '  |  snow map '\n  || COALESCE(snodas_age_days::text, 'n/a') || ' day(s) old'\n  || '  |  ' || COALESCE(members::text, 'n/a')\n  || ' ensemble members'\nFROM s",
+        "refresh": 1,
+        "regex": "",
+        "sort": 0,
+        "type": "query"
+      },
+      {
+        "current": {
+          "text": "",
+          "value": ""
+        },
+        "datasource": {
+          "type": "postgres",
+          "uid": "supabase-postgres"
+        },
+        "definition": "WITH r AS (\n  SELECT\n    forecast_date,\n    COALESCE(usgs_age_days, (forecast_date - anchor_day)) AS age,\n    degraded,\n    (NOW() AT TIME ZONE 'America/Denver')::date - forecast_date AS run_age_days,\n    (NOW() AT TIME ZONE 'America/Denver')::time > TIME '09:30'  AS slot_passed,\n    ((\n    SELECT MAX(forecast_date)\n    FROM public.river_forecast\n    WHERE group_id = 'grp_river' AND source = 'live'\n  ) - forecast_date)                 AS group_behind\n  FROM public.river_forecast\n  WHERE group_id = 'grp_river' AND source = 'live' AND gauge = '$gauge'\n  ORDER BY forecast_date DESC, lead_day\n  LIMIT 1\n), s AS (\n  SELECT\n    r.*,\n    GREATEST(\n      COALESCE(group_behind, 0),\n      CASE WHEN run_age_days >= 2 THEN run_age_days\n           WHEN run_age_days = 1 AND slot_passed THEN 1\n           ELSE 0 END\n    ) AS days_behind\n  FROM r\n)\nSELECT\n  NULLIF(\n    concat_ws('   ',\n      CASE WHEN days_behind > 0 THEN\n        'Showing the forecast made ' || to_char(forecast_date, 'Mon FMDD, YYYY')\n        || ' (' || days_behind || ' day(s) behind the newest run).'\n      END,\n      CASE WHEN COALESCE(degraded, age > 3) THEN\n        'Observed flow unavailable for ' || age || ' days; the first days of '\n        || 'this forecast are less reliable.'\n      END\n    ),\n    ''\n  ) AS \"run_warning\"\nFROM s",
+        "hide": 2,
+        "includeAll": false,
+        "label": "Run Warning",
+        "multi": false,
+        "name": "run_warning",
+        "options": [],
+        "query": "WITH r AS (\n  SELECT\n    forecast_date,\n    COALESCE(usgs_age_days, (forecast_date - anchor_day)) AS age,\n    degraded,\n    (NOW() AT TIME ZONE 'America/Denver')::date - forecast_date AS run_age_days,\n    (NOW() AT TIME ZONE 'America/Denver')::time > TIME '09:30'  AS slot_passed,\n    ((\n    SELECT MAX(forecast_date)\n    FROM public.river_forecast\n    WHERE group_id = 'grp_river' AND source = 'live'\n  ) - forecast_date)                 AS group_behind\n  FROM public.river_forecast\n  WHERE group_id = 'grp_river' AND source = 'live' AND gauge = '$gauge'\n  ORDER BY forecast_date DESC, lead_day\n  LIMIT 1\n), s AS (\n  SELECT\n    r.*,\n    GREATEST(\n      COALESCE(group_behind, 0),\n      CASE WHEN run_age_days >= 2 THEN run_age_days\n           WHEN run_age_days = 1 AND slot_passed THEN 1\n           ELSE 0 END\n    ) AS days_behind\n  FROM r\n)\nSELECT\n  NULLIF(\n    concat_ws('   ',\n      CASE WHEN days_behind > 0 THEN\n        'Showing the forecast made ' || to_char(forecast_date, 'Mon FMDD, YYYY')\n        || ' (' || days_behind || ' day(s) behind the newest run).'\n      END,\n      CASE WHEN COALESCE(degraded, age > 3) THEN\n        'Observed flow unavailable for ' || age || ' days; the first days of '\n        || 'this forecast are less reliable.'\n      END\n    ),\n    ''\n  ) AS \"run_warning\"\nFROM s",
+        "refresh": 1,
+        "regex": "",
+        "sort": 0,
+        "type": "query"
+      },
+      {
+        "current": {
+          "text": "diff_v4_gsrt",
+          "value": "diff_v4_gsrt"
+        },
+        "hide": 2,
+        "includeAll": false,
+        "label": "Model",
+        "multi": false,
+        "name": "river_model",
+        "options": [
+          {
+            "selected": true,
+            "text": "diff_v4_gsrt",
+            "value": "diff_v4_gsrt"
+          }
+        ],
+        "query": "diff_v4_gsrt",
+        "type": "custom"
+      },
+      {
+        "current": {
+          "text": "America/Denver",
+          "value": "America/Denver"
+        },
+        "hide": 2,
+        "includeAll": false,
+        "label": "Location Timezone",
+        "multi": false,
+        "name": "location_tz",
+        "options": [
+          {
+            "selected": true,
+            "text": "America/Denver",
+            "value": "America/Denver"
+          }
+        ],
+        "query": "America/Denver",
+        "type": "custom"
+      }
+    ]
+  },
+  "time": {
+    "from": "now-31d",
+    "to": "now+14d"
+  },
+  "timepicker": {},
+  "timezone": "America/Denver",
+  "title": "River Flow Forecast Verification (Internal)",
+  "uid": "internal-river-flow-verification",
+  "version": 1,
+  "weekStart": ""
+}

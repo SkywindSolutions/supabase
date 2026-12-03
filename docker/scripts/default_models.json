@@ -2,7 +2,7 @@
  "_comment": "Per-group, per-data-type default model. Single source of truth for both generate_group_dashboards.py (sets the dashboard's $model dropdown default) and alert_service.py (selects which model to evaluate for SMS alerts). Edit this file to change defaults; alert_service re-reads it on every check cycle (CHECK_INTERVAL_SECONDS).",
  "_schema": "{ <group_id>: { <data_type>: <model_name> } }",
  "_fallbacks": "alert_service falls back to 'tide_astro' for groups without a 'tide' entry.",
- "_fog_locations_2026_10_12": "grp_mobilebay and grp_pascagoula: after the ingestion-server change, fog_1 carries VISIBILITY ONLY; wind moved to wind_nbm (grp_pascagoula) and grp_mobilebay has no wind product at all. No 'wind_visibility' default is declared for these two groups because their combined dashboards still assume a single $model and need a two-model (wind_model/visibility_model) refactor, which is deferred.",
+ "_fog_locations_2026_10_12": "grp_mobilebay and grp_pascagoula: after the ingestion-server change, fog_1 carries VISIBILITY ONLY; wind moved to wind_nbm (grp_pascagoula) and grp_mobilebay has no wind product at all. No 'wind_visibility' default is declared: since 2026-10-30 the combined wind+visibility dashboards split the single $model into $wind_model (default from 'wind') + $visibility_model (default from 'visibility') in generate_group_dashboards.py, so every panel resolves its own model. grp_mobilebay declares no 'wind' default, so its wind panels remain empty by design.",
  "groups": {
   "grp_mobilebay": {
    "visibility": "fog_1"
@@ -71,6 +71,14 @@
   "grp_charleston": {
    "tide": "tide_blend",
    "visibility": "fog_1"
+  },
+  "grp_hueneme": {
+   "wind": "wind_nbm",
+   "visibility": "fog_1"
+  },
+  "grp_portEverglades": {
+   "wind": "wind_nbm",
+   "tide": "tide_blend"
   }
  }
 }

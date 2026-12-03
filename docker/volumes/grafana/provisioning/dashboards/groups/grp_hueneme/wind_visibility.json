@@ -1,0 +1,2143 @@
+{
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": {
+          "type": "grafana",
+          "uid": "-- Grafana --"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "description": "Wind and visibility forecast data for Port Hueneme Forecasts (Channel Islands Lighthouse, Dock 1 East, Dock 2 West, Sea Buoy). Wind is available at 10 m and 30 m. Customer-facing dashboard; no observation data.",
+  "editable": false,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "id": null,
+  "links": [],
+  "panels": [
+    {
+      "datasource": {
+        "type": "postgres",
+        "uid": "supabase-postgres"
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "id": 150,
+      "options": {
+        "code": {
+          "language": "html",
+          "showLineNumbers": false,
+          "showMiniMap": false
+        },
+        "content": "<div style=\"padding:2px 6px;\"><div style=\"font-size:30px;font-weight:700;line-height:1.25;color:#3274D9;\">Port Hueneme, California</div><div style=\"font-size:15px;margin-top:4px;color:rgba(128,128,128,0.95);\">${location:raw} forecast point &middot; ${location_coords:raw}</div></div>",
+        "mode": "html"
+      },
+      "title": "",
+      "type": "text"
+    },
+    {
+      "datasource": {
+        "type": "postgres",
+        "uid": "supabase-postgres"
+      },
+      "description": "Current local time at the forecast location.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "none"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "time:MM-DD h:mm A"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 3,
+        "w": 4,
+        "x": 0,
+        "y": 4
+      },
+      "id": 100,
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value",
+        "text": {
+          "valueSize": 20
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "supabase-postgres"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT\n  EXTRACT(EPOCH FROM NOW() AT TIME ZONE '$location_tz' AT TIME ZONE 'UTC') * 1000 AS current_time",
+          "refId": "A"
+        }
+      ],
+      "title": "Current Time",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "postgres",
+        "uid": "supabase-postgres"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 1
+              },
+              {
+                "color": "green",
+                "value": 3
+              }
+            ]
+          },
+          "unit": "nmi"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 3,
+        "w": 5,
+        "x": 4,
+        "y": 4
+      },
+      "id": 20,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value",
+        "text": {
+          "valueSize": 28
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "supabase-postgres"
+          },
+          "editorMode": "code",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "SELECT\n  timestamp AS \"time\",\n  vismean\nFROM forecast_data\nWHERE\n  vismean IS NOT NULL\n  AND locname = '$location'\n  AND group_id = 'grp_hueneme'\n  AND model = '$visibility_model'\n  AND timestamp <= NOW()::TIMESTAMPTZ\nORDER BY timestamp DESC\nLIMIT 1",
+          "refId": "A"
+        }
+      ],
+      "title": "Current Visibility",
+      "type": "stat",
+      "description": "Most recent visibility at-or-before now for the selected location."
+    },
+    {
+      "datasource": {
+        "type": "postgres",
+        "uid": "supabase-postgres"
+      },
+      "description": "Most recent speed at-or-before now (${height_m} m).",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "transparent",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 0
+              },
+              {
+                "color": "yellow",
+                "value": 15
+              },
+              {
+                "color": "red",
+                "value": 25
+              }
+            ]
+          },
+          "unit": "velocityknot",
+          "noValue": "n/a"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "windspd"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Wind Speed"
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 3,
+        "w": 5,
+        "x": 9,
+        "y": 4
+      },
+      "id": 2,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value",
+        "text": {
+          "valueSize": 28
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "supabase-postgres"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT\n  windspdmean AS windspd\nFROM forecast_data\nWHERE\n  windspdmean IS NOT NULL\n  AND locname = '$location'\n  AND group_id = 'grp_hueneme'\n  AND model = '$wind_model'\n  AND (height_m = ${height_m:raw} OR (height_m IS NULL AND ${height_m:raw} = 10))\n  AND timestamp <= NOW()::TIMESTAMPTZ\nORDER BY timestamp DESC, startdt DESC NULLS LAST\nLIMIT 1",
+          "refId": "A"
+        }
+      ],
+      "title": "Wind Speed (${height_m}m)",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "postgres",
+        "uid": "supabase-postgres"
+      },
+      "description": "Most recent direction at-or-before now (${height_m} m).",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [
+            {
+              "type": "range",
+              "options": {
+                "from": 0,
+                "to": 11.25,
+                "result": {
+                  "text": "N"
+                }
+              }
+            },
+            {
+              "type": "range",
+              "options": {
+                "from": 11.25,
+                "to": 33.75,
+                "result": {
+                  "text": "NNE"
+                }
+              }
+            },
+            {
+              "type": "range",
+              "options": {
+                "from": 33.75,
+                "to": 56.25,
+                "result": {
+                  "text": "NE"
+                }
+              }
+            },
+            {
+              "type": "range",
+              "options": {
+                "from": 56.25,
+                "to": 78.75,
+                "result": {
+                  "text": "ENE"
+                }
+              }
+            },
+            {
+              "type": "range",
+              "options": {
+                "from": 78.75,
+                "to": 101.25,
+                "result": {
+                  "text": "E"
+                }
+              }
+            },
+            {
+              "type": "range",
+              "options": {
+                "from": 101.25,
+                "to": 123.75,
+                "result": {
+                  "text": "ESE"
+                }
+              }
+            },
+            {
+              "type": "range",
+              "options": {
+                "from": 123.75,
+                "to": 146.25,
+                "result": {
+                  "text": "SE"
+                }
+              }
+            },
+            {
+              "type": "range",
+              "options": {
+                "from": 146.25,
+                "to": 168.75,
+                "result": {
+                  "text": "SSE"
+                }
+              }
+            },
+            {
+              "type": "range",
+              "options": {
+                "from": 168.75,
+                "to": 191.25,
+                "result": {
+                  "text": "S"
+                }
+              }
+            },
+            {
+              "type": "range",
+              "options": {
+                "from": 191.25,
+                "to": 213.75,
+                "result": {
+                  "text": "SSW"
+                }
+              }
+            },
+            {
+              "type": "range",
+              "options": {
+                "from": 213.75,
+                "to": 236.25,
+                "result": {
+                  "text": "SW"
+                }
+              }
+            },
+            {
+              "type": "range",
+              "options": {
+                "from": 236.25,
+                "to": 258.75,
+                "result": {
+                  "text": "WSW"
+                }
+              }
+            },
+            {
+              "type": "range",
+              "options": {
+                "from": 258.75,
+                "to": 281.25,
+                "result": {
+                  "text": "W"
+                }
+              }
+            },
+            {
+              "type": "range",
+              "options": {
+                "from": 281.25,
+                "to": 303.75,
+                "result": {
+                  "text": "WNW"
+                }
+              }
+            },
+            {
+              "type": "range",
+              "options": {
+                "from": 303.75,
+                "to": 326.25,
+                "result": {
+                  "text": "NW"
+                }
+              }
+            },
+            {
+              "type": "range",
+              "options": {
+                "from": 326.25,
+                "to": 348.75,
+                "result": {
+                  "text": "NNW"
+                }
+              }
+            },
+            {
+              "type": "range",
+              "options": {
+                "from": 348.75,
+                "to": 360,
+                "result": {
+                  "text": "N"
+                }
+              }
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "degree",
+          "noValue": "n/a"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "winddirmean"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Direction"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 3,
+        "w": 5,
+        "x": 14,
+        "y": 4
+      },
+      "id": 101,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value",
+        "text": {
+          "valueSize": 28
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "supabase-postgres"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT\n  (MOD(MOD(winddirmean::numeric, 360) + 360, 360))::float AS winddirmean\nFROM forecast_data\nWHERE\n  windspdmean IS NOT NULL\n  AND locname = '$location'\n  AND group_id = 'grp_hueneme'\n  AND model = '$wind_model'\n  AND (height_m = ${height_m:raw} OR (height_m IS NULL AND ${height_m:raw} = 10))\n  AND timestamp <= NOW()::TIMESTAMPTZ\nORDER BY timestamp DESC, startdt DESC NULLS LAST\nLIMIT 1",
+          "refId": "A"
+        }
+      ],
+      "title": "Direction (${height_m}m)",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "postgres",
+        "uid": "supabase-postgres"
+      },
+      "description": "Most recent gusts at-or-before now (${height_m} m).",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "transparent",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 0
+              },
+              {
+                "color": "yellow",
+                "value": 15
+              },
+              {
+                "color": "red",
+                "value": 25
+              }
+            ]
+          },
+          "unit": "velocityknot",
+          "noValue": "n/a"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "gust"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Gusts"
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 3,
+        "w": 5,
+        "x": 19,
+        "y": 4
+      },
+      "id": 102,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value",
+        "text": {
+          "valueSize": 28
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "supabase-postgres"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT\n  windspdub AS gust\nFROM forecast_data\nWHERE\n  windspdub IS NOT NULL\n  AND locname = '$location'\n  AND group_id = 'grp_hueneme'\n  AND model = '$wind_model'\n  AND (height_m = ${height_m:raw} OR (height_m IS NULL AND ${height_m:raw} = 10))\n  AND timestamp <= NOW()::TIMESTAMPTZ\nORDER BY timestamp DESC, startdt DESC NULLS LAST\nLIMIT 1",
+          "refId": "A"
+        }
+      ],
+      "title": "Gusts (${height_m}m)",
+      "type": "stat"
+    },
+    {
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 7
+      },
+      "id": 901,
+      "panels": [],
+      "title": "Visibility Forecast (Next 24 Hours)",
+      "type": "row"
+    },
+    {
+      "datasource": {
+        "type": "postgres",
+        "uid": "supabase-postgres"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "Visibility (nmi)",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "auto",
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          },
+          "unit": "nmi",
+          "min": 0,
+          "max": 5.5
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "vismean"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Predicted Visibility"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "red",
+                  "mode": "fixed"
+                }
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "solid"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "visub"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Visibility (upper bound)"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "blue",
+                  "mode": "fixed"
+                }
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "dash": [
+                    10,
+                    10
+                  ],
+                  "fill": "dash"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "custom.fillBelowTo",
+                "value": "vislb"
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 10
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "vislb"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Visibility (lower bound)"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "yellow",
+                  "mode": "fixed"
+                }
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "dash": [
+                    10,
+                    10
+                  ],
+                  "fill": "dash"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 24,
+        "x": 0,
+        "y": 8
+      },
+      "id": 10,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "supabase-postgres"
+          },
+          "editorMode": "code",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "WITH selected_run AS (\n  SELECT startdt AS startdt\n  FROM forecast_data\n  WHERE startdt <= $__timeFrom()::timestamptz\n    AND vismean IS NOT NULL\n    AND locname = '$location'\n    AND group_id = 'grp_hueneme'\n    AND model = '$visibility_model'\n  ORDER BY startdt DESC\n  LIMIT 1)\nSELECT\n  timestamp AS \"time\",\n  vismean,\n  vislb,\n  visub\nFROM forecast_data\nWHERE\n  vismean IS NOT NULL\n  AND locname = '$location'\n  AND group_id = 'grp_hueneme'\n  AND model = '$visibility_model'\n  AND startdt = (SELECT startdt FROM selected_run)\n  AND $__timeFilter(timestamp)\nORDER BY timestamp",
+          "refId": "A"
+        }
+      ],
+      "title": "Visibility Forecast",
+      "type": "timeseries",
+      "timeFrom": "+24h",
+      "timeShift": null,
+      "hideTimeOverride": false
+    },
+    {
+      "datasource": {
+        "type": "postgres",
+        "uid": "supabase-postgres"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "Probability",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "auto",
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "max": 1,
+          "min": 0,
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          },
+          "unit": "percentunit"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "probvis15"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "P(vis < 1.5 nmi)"
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 24,
+        "x": 0,
+        "y": 17
+      },
+      "id": 11,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "supabase-postgres"
+          },
+          "editorMode": "code",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "WITH selected_run AS (\n  SELECT startdt AS startdt\n  FROM forecast_data\n  WHERE startdt <= $__timeFrom()::timestamptz\n    AND vismean IS NOT NULL\n    AND locname = '$location'\n    AND group_id = 'grp_hueneme'\n    AND model = '$visibility_model'\n  ORDER BY startdt DESC\n  LIMIT 1)\nSELECT\n  timestamp AS \"time\",\n  probvis15\nFROM forecast_data\nWHERE\n  vismean IS NOT NULL\n  AND locname = '$location'\n  AND group_id = 'grp_hueneme'\n  AND model = '$visibility_model'\n  AND startdt = (SELECT startdt FROM selected_run)\n  AND $__timeFilter(timestamp)\nORDER BY timestamp",
+          "refId": "A"
+        }
+      ],
+      "title": "Probability of Reduced Visibility",
+      "type": "timeseries",
+      "timeFrom": "+24h",
+      "timeShift": null,
+      "hideTimeOverride": false
+    },
+    {
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 26
+      },
+      "id": 900,
+      "panels": [],
+      "title": "Wind Forecast (Next 7 Days)",
+      "type": "row"
+    },
+    {
+      "datasource": {
+        "type": "postgres",
+        "uid": "supabase-postgres"
+      },
+      "description": "Wind speed forecast (kt) with upper/lower bounds at ${height_m} m. Predicted wind direction is shown as the arrows in the strip directly below the chart (and in this panel's tooltip).",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "Wind Speed (kt)",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "auto",
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          },
+          "unit": "velocityknot",
+          "noValue": "No wind forecast for this location \u2014 wind is forecast for the Channel Islands Lighthouse, Dock 1 East and Dock 2 West"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "windspdmean"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Predicted Wind Speed"
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "solid"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "windspdub"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Wind Speed (upper bound)"
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "dash": [
+                    10,
+                    10
+                  ],
+                  "fill": "dash"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "custom.fillBelowTo",
+                "value": "windspdlb"
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 10
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "windspdlb"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Wind Speed (lower bound)"
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "dash": [
+                    10,
+                    10
+                  ],
+                  "fill": "dash"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "winddir_tooltip"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Predicted Wind Direction"
+              },
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "max",
+                "value": 360
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "hidden"
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 0
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              },
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": true,
+                  "tooltip": false,
+                  "viz": false
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 0,
+                      "to": 25,
+                      "result": {
+                        "text": "N"
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 25,
+                      "to": 75,
+                      "result": {
+                        "text": "NE"
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 75,
+                      "to": 125,
+                      "result": {
+                        "text": "E"
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 125,
+                      "to": 175,
+                      "result": {
+                        "text": "SE"
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 175,
+                      "to": 225,
+                      "result": {
+                        "text": "S"
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 225,
+                      "to": 275,
+                      "result": {
+                        "text": "SW"
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 275,
+                      "to": 325,
+                      "result": {
+                        "text": "W"
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 325,
+                      "to": 360,
+                      "result": {
+                        "text": "NW"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 12,
+        "w": 24,
+        "x": 0,
+        "y": 27
+      },
+      "id": 1,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "supabase-postgres"
+          },
+          "editorMode": "code",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "WITH runs AS (\n  SELECT DISTINCT startdt\n  FROM forecast_data\n  WHERE startdt <= $__timeFrom()\n    AND locname = '$location'\n    AND group_id = 'grp_hueneme'\n    AND model = '$wind_model'\n    AND (height_m = ${height_m:raw} OR (height_m IS NULL AND ${height_m:raw} = 10))\n    AND windspdmean IS NOT NULL\n  ORDER BY startdt DESC\n  LIMIT 3\n),\ncovering AS (\n  SELECT r.startdt\n  FROM runs r\n  WHERE (\n    SELECT MAX(f.forecastdtutc)\n    FROM forecast_data f\n    WHERE f.group_id = 'grp_hueneme'\n      AND f.model = '$wind_model'\n      AND f.locname = '$location'\n      AND f.startdt = r.startdt\n      AND (f.height_m = ${height_m:raw} OR (f.height_m IS NULL AND ${height_m:raw} = 10))\n      AND f.windspdmean IS NOT NULL\n  ) >= $__timeTo()\n  ORDER BY r.startdt DESC\n  LIMIT 1\n),\nselected_run AS (\n  SELECT COALESCE(\n    (SELECT startdt FROM covering),\n    (SELECT startdt FROM runs ORDER BY startdt DESC LIMIT 1)\n  ) AS startdt\n),\nsrc AS (\n  SELECT\n    forecastdtutc AS \"time\",\n    windspdmean AS windspdmean,\n    windspdlb AS windspdlb,\n    windspdub AS windspdub,\n    winddirmean\n  FROM forecast_data\n  WHERE\n    windspdmean IS NOT NULL\n    AND locname = '$location'\n    AND group_id = 'grp_hueneme'\n    AND model = '$wind_model'\n    AND (height_m = ${height_m:raw} OR (height_m IS NULL AND ${height_m:raw} = 10))\n    AND startdt = (SELECT startdt FROM selected_run)\n)\nSELECT\n  src.\"time\",\n  src.windspdmean,\n  src.windspdlb,\n  src.windspdub,\n  (MOD(MOD(src.winddirmean::numeric, 360) + 360, 360))::float AS winddir_tooltip\nFROM src\nORDER BY src.\"time\"",
+          "refId": "A"
+        }
+      ],
+      "title": "Wind Forecast (${height_m} m)",
+      "type": "timeseries",
+      "timeFrom": "+7d",
+      "timeShift": null,
+      "hideTimeOverride": false
+    },
+    {
+      "datasource": {
+        "type": "postgres",
+        "uid": "supabase-postgres"
+      },
+      "description": "Wind direction every 6 hours as a vector arrowhead rotated to the exact bearing at the selected height. Each arrow points in the direction the wind blows FROM (meteorological convention). Rendered with Apache ECharts.",
+      "gridPos": {
+        "h": 3,
+        "w": 24,
+        "x": 0,
+        "y": 39
+      },
+      "id": 151,
+      "options": {
+        "editorMode": "code",
+        "getOption": "const theme = context.grafana.theme;\nconst labelColor = theme.colors.text.secondary;\nconst lineColor = theme.colors.border.weak;\nconst arrowColor = theme.visualization && theme.visualization.getColorByName\n  ? theme.visualization.getColorByName('blue')\n  : '#5794F2';\nconst data = context.panel.data;\nconst tr = data.timeRange;\nlet times = [], dirs = [];\n(context.panel.data.series || []).forEach((s) => {\n  const f = s.fields || [];\n  const tf = f.find((x) => x.type === 'time');\n  const df = f.find((x) => x.name === 'dir');\n  if (tf && df && !times.length) { times = tf.values; dirs = df.values; }\n});\nconst COMPASS = ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'];\nconst compass = (d) => COMPASS[Math.round((((d % 360) + 360) % 360) / 22.5) % 16];\n// NOTE: do NOT use context.echarts.format.formatTime here. Its token engine leaves an\n// unrecognised hour token literal, which rendered labels as \"10/14 HH:00\".\nconst pad2 = (n) => (n < 10 ? '0' : '') + n;\nconst fmtTime = (ms) => {\n  const d = new Date(ms);\n  return pad2(d.getUTCMonth() + 1) + '/' + pad2(d.getUTCDate()) + ' ' + pad2(d.getUTCHours()) + ':' + pad2(d.getUTCMinutes());\n};\nconst pts = [];\nfor (let i = 0; i < times.length; i++) {\n  const d = Number(dirs[i]);\n  if (!isFinite(d)) continue;\n  pts.push({ value: [times[i], 0.5], symbolRotate: d, deg: Math.round(((d % 360) + 360) % 360) });\n}\nreturn {\n  animation: false,\n  // Force UTC so the tick positions line up with the uPlot chart above, whose\n  // x-axis uses the dashboard timezone (grp_manson = utc). If that timezone is\n  // ever changed away from utc, this panel needs revisiting (ECharts can only do\n  // UTC or browser-local, it cannot take an IANA timezone).\n  useUTC: true,\n  backgroundColor: 'transparent',\n  grid: { left: 78, right: 15, top: 2, bottom: 24, containLabel: false },\n  tooltip: {\n    trigger: 'item',\n    formatter: (p) => fmtTime(p.value[0]) + '   ' + compass(p.data.symbolRotate) + ' (' + p.data.deg + '\\u00b0)'\n  },\n  xAxis: {\n    type: 'time',\n    min: tr.from.valueOf(),\n    max: tr.to.valueOf(),\n    axisLine: { show: true, lineStyle: { color: lineColor } },\n    axisTick: { show: false },\n    axisLabel: {\n      show: true,\n      hideOverlap: true,\n      fontSize: 11,\n      margin: 8,\n      color: labelColor,\n      formatter: (v) => fmtTime(v)\n    },\n    splitLine: { show: true, lineStyle: { color: lineColor } },\n    splitNumber: 7\n  },\n  yAxis: { type: 'value', min: 0, max: 1, show: false },\n  series: [{\n    type: 'scatter',\n    symbol: 'path://M0,-10 L6.5,8 L0,4 L-6.5,8 Z',\n    symbolSize: 20,\n    itemStyle: { color: arrowColor },\n    data: pts\n  }]\n};",
+        "renderer": "canvas"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "supabase-postgres"
+          },
+          "editorMode": "code",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "WITH runs AS (\n  SELECT DISTINCT startdt\n  FROM forecast_data\n  WHERE startdt <= $__timeFrom()\n    AND locname = '$location'\n    AND group_id = 'grp_hueneme'\n    AND model = '$wind_model'\n    AND (height_m = ${height_m:raw} OR (height_m IS NULL AND ${height_m:raw} = 10))\n    AND windspdmean IS NOT NULL\n  ORDER BY startdt DESC\n  LIMIT 3\n),\ncovering AS (\n  SELECT r.startdt\n  FROM runs r\n  WHERE (\n    SELECT MAX(f.forecastdtutc)\n    FROM forecast_data f\n    WHERE f.group_id = 'grp_hueneme'\n      AND f.model = '$wind_model'\n      AND f.locname = '$location'\n      AND f.startdt = r.startdt\n      AND (f.height_m = ${height_m:raw} OR (f.height_m IS NULL AND ${height_m:raw} = 10))\n      AND f.windspdmean IS NOT NULL\n  ) >= $__timeTo()\n  ORDER BY r.startdt DESC\n  LIMIT 1\n),\nselected_run AS (\n  SELECT COALESCE(\n    (SELECT startdt FROM covering),\n    (SELECT startdt FROM runs ORDER BY startdt DESC LIMIT 1)\n  ) AS startdt\n),\nsrc AS (\n  SELECT\n    forecastdtutc,\n    MOD(MOD(winddirmean::numeric, 360) + 360, 360) AS winddir\n  FROM forecast_data\n  WHERE\n    winddirmean IS NOT NULL\n    AND locname = '$location'\n    AND group_id = 'grp_hueneme'\n    AND model = '$wind_model'\n    AND (height_m = ${height_m:raw} OR (height_m IS NULL AND ${height_m:raw} = 10))\n    AND startdt = (SELECT startdt FROM selected_run)\n)\nSELECT\n  src.forecastdtutc AS \"time\",\n  ROUND(src.winddir::numeric, 1)::float AS dir\nFROM src\nWHERE EXTRACT(HOUR FROM src.forecastdtutc AT TIME ZONE 'UTC')::int % 6 = 0\nORDER BY 1",
+          "refId": "A"
+        }
+      ],
+      "title": "",
+      "type": "volkovlabs-echarts-panel"
+    },
+    {
+      "datasource": {
+        "type": "postgres",
+        "uid": "supabase-postgres"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "filterable": false,
+            "inspect": false
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Location"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 260
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Last Updated"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "dateTimeAsLocal"
+              },
+              {
+                "id": "custom.width",
+                "value": 200
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Visibility (nmi)"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "nmi"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": null
+                    },
+                    {
+                      "color": "yellow",
+                      "value": 0.5
+                    },
+                    {
+                      "color": "green",
+                      "value": 1.5
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "gradient"
+                }
+              },
+              {
+                "id": "custom.width",
+                "value": 150
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Wind 10 m (kn)"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "velocityknot"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "yellow",
+                      "value": 15
+                    },
+                    {
+                      "color": "red",
+                      "value": 25
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "gradient"
+                }
+              },
+              {
+                "id": "custom.width",
+                "value": 145
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Dir 10 m"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "degree"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 0,
+                      "to": 11.25,
+                      "result": {
+                        "text": "N"
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 11.25,
+                      "to": 33.75,
+                      "result": {
+                        "text": "NNE"
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 33.75,
+                      "to": 56.25,
+                      "result": {
+                        "text": "NE"
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 56.25,
+                      "to": 78.75,
+                      "result": {
+                        "text": "ENE"
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 78.75,
+                      "to": 101.25,
+                      "result": {
+                        "text": "E"
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 101.25,
+                      "to": 123.75,
+                      "result": {
+                        "text": "ESE"
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 123.75,
+                      "to": 146.25,
+                      "result": {
+                        "text": "SE"
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 146.25,
+                      "to": 168.75,
+                      "result": {
+                        "text": "SSE"
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 168.75,
+                      "to": 191.25,
+                      "result": {
+                        "text": "S"
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 191.25,
+                      "to": 213.75,
+                      "result": {
+                        "text": "SSW"
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 213.75,
+                      "to": 236.25,
+                      "result": {
+                        "text": "SW"
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 236.25,
+                      "to": 258.75,
+                      "result": {
+                        "text": "WSW"
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 258.75,
+                      "to": 281.25,
+                      "result": {
+                        "text": "W"
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 281.25,
+                      "to": 303.75,
+                      "result": {
+                        "text": "WNW"
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 303.75,
+                      "to": 326.25,
+                      "result": {
+                        "text": "NW"
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 326.25,
+                      "to": 348.75,
+                      "result": {
+                        "text": "NNW"
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 348.75,
+                      "to": 360,
+                      "result": {
+                        "text": "N"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.align",
+                "value": "center"
+              },
+              {
+                "id": "custom.width",
+                "value": 110
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Wind 30 m (kn)"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "velocityknot"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "yellow",
+                      "value": 15
+                    },
+                    {
+                      "color": "red",
+                      "value": 25
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "gradient"
+                }
+              },
+              {
+                "id": "custom.width",
+                "value": 145
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Dir 30 m"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "degree"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 0,
+                      "to": 11.25,
+                      "result": {
+                        "text": "N"
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 11.25,
+                      "to": 33.75,
+                      "result": {
+                        "text": "NNE"
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 33.75,
+                      "to": 56.25,
+                      "result": {
+                        "text": "NE"
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 56.25,
+                      "to": 78.75,
+                      "result": {
+                        "text": "ENE"
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 78.75,
+                      "to": 101.25,
+                      "result": {
+                        "text": "E"
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 101.25,
+                      "to": 123.75,
+                      "result": {
+                        "text": "ESE"
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 123.75,
+                      "to": 146.25,
+                      "result": {
+                        "text": "SE"
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 146.25,
+                      "to": 168.75,
+                      "result": {
+                        "text": "SSE"
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 168.75,
+                      "to": 191.25,
+                      "result": {
+                        "text": "S"
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 191.25,
+                      "to": 213.75,
+                      "result": {
+                        "text": "SSW"
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 213.75,
+                      "to": 236.25,
+                      "result": {
+                        "text": "SW"
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 236.25,
+                      "to": 258.75,
+                      "result": {
+                        "text": "WSW"
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 258.75,
+                      "to": 281.25,
+                      "result": {
+                        "text": "W"
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 281.25,
+                      "to": 303.75,
+                      "result": {
+                        "text": "WNW"
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 303.75,
+                      "to": 326.25,
+                      "result": {
+                        "text": "NW"
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 326.25,
+                      "to": 348.75,
+                      "result": {
+                        "text": "NNW"
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 348.75,
+                      "to": 360,
+                      "result": {
+                        "text": "N"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.align",
+                "value": "center"
+              },
+              {
+                "id": "custom.width",
+                "value": 110
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 24,
+        "x": 0,
+        "y": 42
+      },
+      "id": 12,
+      "options": {
+        "cellHeight": "sm",
+        "footer": {
+          "countRows": false,
+          "fields": "",
+          "reducer": [
+            "sum"
+          ],
+          "show": false
+        },
+        "showHeader": true,
+        "sortBy": [
+          {
+            "displayName": "Location",
+            "desc": false
+          }
+        ]
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "supabase-postgres"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "WITH vis AS (\n  SELECT DISTINCT ON (locname)\n    locname,\n    timestamp AS vis_time,\n    vismean\n  FROM forecast_data\n  WHERE\n    vismean IS NOT NULL\n    AND group_id = 'grp_hueneme'\n    AND model = '$visibility_model'\n    AND timestamp <= NOW()::TIMESTAMPTZ\n  ORDER BY locname, timestamp DESC\n), wind AS (\n  SELECT DISTINCT ON (locname, height_m)\n    locname,\n    height_m,\n    timestamp AS wind_time,\n    windspdmean,\n    (MOD(MOD(winddirmean::numeric, 360) + 360, 360))::float AS winddirmean\n  FROM forecast_data\n  WHERE\n    windspdmean IS NOT NULL\n    AND group_id = 'grp_hueneme'\n    AND model = '$wind_model'\n    AND height_m IN (10, 30)\n    AND timestamp <= NOW()::TIMESTAMPTZ\n  ORDER BY locname, height_m, timestamp DESC, startdt DESC NULLS LAST\n), locs AS (\n  SELECT locname FROM vis\n  UNION\n  SELECT locname FROM wind\n)\nSELECT\n  l.locname AS \"Location\",\n  GREATEST(v.vis_time, w10.wind_time, w30.wind_time) AS \"Last Updated\",\n  v.vismean AS \"Visibility (nmi)\",\n  w10.windspdmean AS \"Wind 10 m (kn)\",\n  w10.winddirmean AS \"Dir 10 m\",\n  w30.windspdmean AS \"Wind 30 m (kn)\",\n  w30.winddirmean AS \"Dir 30 m\"\nFROM locs l\nLEFT JOIN vis v ON v.locname = l.locname\nLEFT JOIN wind w10 ON w10.locname = l.locname AND w10.height_m = 10\nLEFT JOIN wind w30 ON w30.locname = l.locname AND w30.height_m = 30\nORDER BY l.locname",
+          "refId": "A"
+        }
+      ],
+      "title": "Forecast by Location",
+      "type": "table",
+      "description": "Latest forecast at every Port Hueneme point: visibility plus wind speed and direction at 10 m and 30 m. Ignores the Height dropdown."
+    }
+  ],
+  "refresh": "5m",
+  "schemaVersion": 39,
+  "tags": [
+    "customer",
+    "port hueneme",
+    "wind",
+    "visibility",
+    "combined"
+  ],
+  "templating": {
+    "list": [
+      {
+        "datasource": {
+          "type": "postgres",
+          "uid": "supabase-postgres"
+        },
+        "definition": "SELECT DISTINCT model FROM forecast_data WHERE windspdmean IS NOT NULL AND group_id = 'grp_hueneme' ORDER BY 1",
+        "hide": 2,
+        "includeAll": false,
+        "multi": false,
+        "name": "wind_model",
+        "options": [],
+        "query": "SELECT DISTINCT model FROM forecast_data WHERE windspdmean IS NOT NULL AND group_id = 'grp_hueneme' ORDER BY 1",
+        "refresh": 2,
+        "regex": "",
+        "sort": 0,
+        "type": "query",
+        "label": "Wind Model",
+        "current": {
+          "text": "wind_nbm",
+          "value": "wind_nbm"
+        }
+      },
+      {
+        "datasource": {
+          "type": "postgres",
+          "uid": "supabase-postgres"
+        },
+        "definition": "SELECT DISTINCT model FROM forecast_data WHERE vismean IS NOT NULL AND group_id = 'grp_hueneme' ORDER BY 1",
+        "hide": 2,
+        "includeAll": false,
+        "multi": false,
+        "name": "visibility_model",
+        "options": [],
+        "query": "SELECT DISTINCT model FROM forecast_data WHERE vismean IS NOT NULL AND group_id = 'grp_hueneme' ORDER BY 1",
+        "refresh": 2,
+        "regex": "",
+        "sort": 0,
+        "type": "query",
+        "label": "Visibility Model",
+        "current": {
+          "text": "fog_1",
+          "value": "fog_1"
+        }
+      },
+      {
+        "datasource": {
+          "type": "postgres",
+          "uid": "supabase-postgres"
+        },
+        "definition": "SELECT DISTINCT locname FROM forecast_data WHERE group_id = 'grp_hueneme' AND (vismean IS NOT NULL OR windspdmean IS NOT NULL) ORDER BY 1",
+        "hide": 0,
+        "includeAll": false,
+        "multi": false,
+        "name": "location",
+        "options": [],
+        "query": "SELECT DISTINCT locname FROM forecast_data WHERE group_id = 'grp_hueneme' AND (vismean IS NOT NULL OR windspdmean IS NOT NULL) ORDER BY 1",
+        "refresh": 2,
+        "regex": "",
+        "sort": 0,
+        "type": "query",
+        "label": "Location",
+        "current": {
+          "text": "Channel Islands Lighthouse",
+          "value": "Channel Islands Lighthouse"
+        }
+      },
+      {
+        "datasource": {
+          "type": "postgres",
+          "uid": "supabase-postgres"
+        },
+        "definition": "WITH RECURSIVE __h AS (\n  SELECT (SELECT MIN(f.height_m) FROM forecast_data f WHERE (windspdmean IS NOT NULL AND locname = '$location' AND group_id = 'grp_hueneme' AND model = '$wind_model') AND f.height_m IS NOT NULL) AS v\n  UNION ALL\n  SELECT (SELECT MIN(f.height_m) FROM forecast_data f WHERE (windspdmean IS NOT NULL AND locname = '$location' AND group_id = 'grp_hueneme' AND model = '$wind_model') AND f.height_m IS NOT NULL AND f.height_m > __h.v)\n  FROM __h WHERE __h.v IS NOT NULL\n), __vals AS (\n  SELECT v AS height_m FROM __h WHERE v IS NOT NULL\n  UNION\n  SELECT 10 AS height_m WHERE EXISTS (SELECT 1 FROM forecast_data f WHERE (windspdmean IS NOT NULL AND locname = '$location' AND group_id = 'grp_hueneme' AND model = '$wind_model') AND f.height_m IS NULL)\n)\nSELECT height_m FROM __vals ORDER BY 1",
+        "hide": 0,
+        "includeAll": false,
+        "multi": false,
+        "name": "height_m",
+        "options": [],
+        "query": "WITH RECURSIVE __h AS (\n  SELECT (SELECT MIN(f.height_m) FROM forecast_data f WHERE (windspdmean IS NOT NULL AND locname = '$location' AND group_id = 'grp_hueneme' AND model = '$wind_model') AND f.height_m IS NOT NULL) AS v\n  UNION ALL\n  SELECT (SELECT MIN(f.height_m) FROM forecast_data f WHERE (windspdmean IS NOT NULL AND locname = '$location' AND group_id = 'grp_hueneme' AND model = '$wind_model') AND f.height_m IS NOT NULL AND f.height_m > __h.v)\n  FROM __h WHERE __h.v IS NOT NULL\n), __vals AS (\n  SELECT v AS height_m FROM __h WHERE v IS NOT NULL\n  UNION\n  SELECT 10 AS height_m WHERE EXISTS (SELECT 1 FROM forecast_data f WHERE (windspdmean IS NOT NULL AND locname = '$location' AND group_id = 'grp_hueneme' AND model = '$wind_model') AND f.height_m IS NULL)\n)\nSELECT height_m FROM __vals ORDER BY 1",
+        "refresh": 2,
+        "regex": "",
+        "sort": 1,
+        "type": "query",
+        "label": "Height (m)",
+        "current": {
+          "text": "10",
+          "value": "10"
+        }
+      },
+      {
+        "datasource": {
+          "type": "postgres",
+          "uid": "supabase-postgres"
+        },
+        "definition": "SELECT COALESCE((SELECT timezone FROM public.forecast_locations WHERE group_id = 'grp_hueneme' AND locname = '$location' LIMIT 1), (SELECT default_timezone FROM public.customer_groups WHERE group_id = 'grp_hueneme'), 'UTC')",
+        "hide": 2,
+        "includeAll": false,
+        "multi": false,
+        "name": "location_tz",
+        "options": [],
+        "query": "SELECT COALESCE((SELECT timezone FROM public.forecast_locations WHERE group_id = 'grp_hueneme' AND locname = '$location' LIMIT 1), (SELECT default_timezone FROM public.customer_groups WHERE group_id = 'grp_hueneme'), 'UTC')",
+        "refresh": 2,
+        "regex": "",
+        "sort": 0,
+        "type": "query",
+        "label": "Location Timezone",
+        "current": {
+          "text": "America/Los_Angeles",
+          "value": "America/Los_Angeles"
+        }
+      },
+      {
+        "datasource": {
+          "type": "postgres",
+          "uid": "supabase-postgres"
+        },
+        "definition": "SELECT\n  to_char(abs(latitude), 'FM99990.0000') || '\u00b0' || CASE WHEN latitude >= 0 THEN 'N' ELSE 'S' END\n  || ', ' ||\n  to_char(abs(longitude), 'FM99990.0000') || '\u00b0' || CASE WHEN longitude >= 0 THEN 'E' ELSE 'W' END\nFROM public.forecast_locations\nWHERE group_id = 'grp_hueneme' AND locname = '$location'\nLIMIT 1",
+        "hide": 2,
+        "includeAll": false,
+        "multi": false,
+        "name": "location_coords",
+        "options": [],
+        "query": "SELECT\n  to_char(abs(latitude), 'FM99990.0000') || '\u00b0' || CASE WHEN latitude >= 0 THEN 'N' ELSE 'S' END\n  || ', ' ||\n  to_char(abs(longitude), 'FM99990.0000') || '\u00b0' || CASE WHEN longitude >= 0 THEN 'E' ELSE 'W' END\nFROM public.forecast_locations\nWHERE group_id = 'grp_hueneme' AND locname = '$location'\nLIMIT 1",
+        "refresh": 2,
+        "regex": "",
+        "sort": 0,
+        "type": "query",
+        "label": "Location Coordinates"
+      }
+    ]
+  },
+  "time": {
+    "from": "now",
+    "to": "now+7d"
+  },
+  "timepicker": {},
+  "timezone": "utc",
+  "title": "Port Hueneme Forecasts \u2014 Wind & Visibility Forecast",
+  "uid": "wind_visibility-grp_hueneme",
+  "version": 1,
+  "weekStart": ""
+}

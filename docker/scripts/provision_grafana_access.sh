@@ -29,6 +29,8 @@
 #        - test_internal    (password in .env as TEST_PW_INTERNAL)
 #        - charleston       (password in .env as PW_CHARLESTON)
 #        - test_charleston  (password in .env as TEST_PW_CHARLESTON)
+#        - port_everglades  (password in .env as PW_PORTEVERGLADES)
+#        - test_port_everglades (password in .env as TEST_PW_PORTEVERGLADES)
 #   4. Adds each user to their appropriate team.
 #   5. Sets each user's Grafana home dashboard preference so they land on
 #      their group's primary dashboard after login (combined wind+visibility >
@@ -103,6 +105,10 @@ PW_BOYNTON=${PW_BOYNTON:-$(_get_env PW_BOYNTON)}
 TEST_PW_BOYNTON=${TEST_PW_BOYNTON:-$(_get_env TEST_PW_BOYNTON)}
 PW_CHARLESTON=${PW_CHARLESTON:-$(_get_env PW_CHARLESTON)}
 TEST_PW_CHARLESTON=${TEST_PW_CHARLESTON:-$(_get_env TEST_PW_CHARLESTON)}
+PW_HUENEME=${PW_HUENEME:-$(_get_env PW_HUENEME)}
+TEST_PW_HUENEME=${TEST_PW_HUENEME:-$(_get_env TEST_PW_HUENEME)}
+PW_PORTEVERGLADES=${PW_PORTEVERGLADES:-$(_get_env PW_PORTEVERGLADES)}
+TEST_PW_PORTEVERGLADES=${TEST_PW_PORTEVERGLADES:-$(_get_env TEST_PW_PORTEVERGLADES)}
 
 : "${GRAFANA_ADMIN_USER:?GRAFANA_ADMIN_USER not set in .env}"
 : "${GRAFANA_ADMIN_PASSWORD:?GRAFANA_ADMIN_PASSWORD not set in .env}"
@@ -148,6 +154,14 @@ PW_BOYNTON="${PW_BOYNTON:-Boynton_Tide_2026!}"
 TEST_PW_BOYNTON="${TEST_PW_BOYNTON:-Boynton2026!}"
 PW_CHARLESTON="${PW_CHARLESTON:-Charleston_TideVisibility_2026!}"
 TEST_PW_CHARLESTON="${TEST_PW_CHARLESTON:-Charleston_2026!}"
+# Port Hueneme (wind_visibility).  Set PW_HUENEME / TEST_PW_HUENEME in .env to
+# override; the fallbacks below are the values agreed with the customer.
+PW_HUENEME="${PW_HUENEME:-Hueneme_WindVisibility_2026!}"
+TEST_PW_HUENEME="${TEST_PW_HUENEME:-Hueneme2026!}"
+# Port Everglades (wind_tide_seastate).  Registered 2026-11-27 at the
+# customer's request; set PW_PORTEVERGLADES in .env to override.
+PW_PORTEVERGLADES="${PW_PORTEVERGLADES:-Everglades_WindTide_2026!}"
+TEST_PW_PORTEVERGLADES="${TEST_PW_PORTEVERGLADES:-Everglades2026!}"
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
@@ -265,7 +279,7 @@ resolve_home_dashboard_uid() {
         return
     fi
     # Priority 2: Combined dashboards, then single-product dashboards.
-    for dtype in wind_tide tide_wind wind_visibility tide_visibility visibility wind tide; do
+    for dtype in wind_tide_seastate wind_tide tide_wind wind_visibility tide_visibility visibility wind tide; do
         if [[ -f "${groups_dir}/${dtype}.json" ]]; then
             echo "${dtype}-${group_id}"
             return
@@ -348,6 +362,8 @@ TEAM_GATOR=$(ensure_team "Gator")
 TEAM_MANSON=$(ensure_team "Manson")
 TEAM_BOYNTON=$(ensure_team "Boynton Beach")
 TEAM_CHARLESTON=$(ensure_team "Charleston")
+TEAM_HUENEME=$(ensure_team "Port Hueneme")
+TEAM_PORTEVERGLADES=$(ensure_team "Port Everglades")
 
 log "=== Step 3: Create test user accounts ==="
 USER_PORTRICHEY=$(ensure_user "test_portrichey" "Test Portrichey" "test_portrichey@skywind.internal" "${TEST_PW_PORTRICHEY:-PortRichey2026!}")
@@ -379,6 +395,10 @@ USER_BOYNTON=$(ensure_user "boynton" "Boynton Beach" "boynton@skywind.internal" 
 USER_TEST_BOYNTON=$(ensure_user "test_boynton" "Test Boynton Beach" "test_boynton@skywind.internal" "$TEST_PW_BOYNTON")
 USER_CHARLESTON=$(ensure_user "charleston" "Charleston" "charleston@skywind.internal" "$PW_CHARLESTON")
 USER_TEST_CHARLESTON=$(ensure_user "test_charleston" "Test Charleston" "test_charleston@skywind.internal" "$TEST_PW_CHARLESTON")
+USER_HUENEME=$(ensure_user "port_hueneme" "Port Hueneme" "port_hueneme@skywind.internal" "$PW_HUENEME")
+USER_TEST_HUENEME=$(ensure_user "test_hueneme" "Test Port Hueneme" "test_hueneme@skywind.internal" "$TEST_PW_HUENEME")
+USER_PORTEVERGLADES=$(ensure_user "port_everglades" "Port Everglades" "port_everglades@skywind.internal" "$PW_PORTEVERGLADES")
+USER_TEST_PORTEVERGLADES=$(ensure_user "test_port_everglades" "Test Port Everglades" "test_port_everglades@skywind.internal" "$TEST_PW_PORTEVERGLADES")
 
 log "=== Step 4: Assign users to teams ==="
 add_user_to_team "$TEAM_PORTRICHEY" "$USER_PORTRICHEY"
@@ -467,6 +487,18 @@ add_user_to_team "$CUSTOMERS_TEAM_ID" "$USER_CHARLESTON"
 add_user_to_team "$TEAM_CHARLESTON" "$USER_TEST_CHARLESTON"
 add_user_to_team "$CUSTOMERS_TEAM_ID" "$USER_TEST_CHARLESTON"
 
+add_user_to_team "$TEAM_HUENEME" "$USER_HUENEME"
+add_user_to_team "$CUSTOMERS_TEAM_ID" "$USER_HUENEME"
+
+add_user_to_team "$TEAM_HUENEME" "$USER_TEST_HUENEME"
+add_user_to_team "$CUSTOMERS_TEAM_ID" "$USER_TEST_HUENEME"
+
+add_user_to_team "$TEAM_PORTEVERGLADES" "$USER_PORTEVERGLADES"
+add_user_to_team "$CUSTOMERS_TEAM_ID" "$USER_PORTEVERGLADES"
+
+add_user_to_team "$TEAM_PORTEVERGLADES" "$USER_TEST_PORTEVERGLADES"
+add_user_to_team "$CUSTOMERS_TEAM_ID" "$USER_TEST_PORTEVERGLADES"
+
 log "=== Step 5: Set folder permissions ==="
 # Folder UIDs (must match dashboards.yaml)
 declare -A FOLDER_UIDS=(
@@ -488,6 +520,7 @@ declare -A FOLDER_UIDS=(
     ["manson"]="cust-grp-manson"
     ["boynton"]="cust-grp-boynton"
     ["charleston"]="cust-grp-charleston"
+    ["hueneme"]="cust-grp-hueneme"
     # Groups with a provisioned folder but NO Grafana team/customer account
     # (internal / demo groups).  They still need an explicit permission entry:
     # a folder with no explicit entries falls back to Grafana's default
@@ -497,6 +530,7 @@ declare -A FOLDER_UIDS=(
     ["lakeWorth"]="cust-grp-lakeWorth"
     ["lakeworth"]="cust-grp-lakeworth"
     ["mobilebay"]="cust-grp-mobilebay"
+    ["porteverglades"]="cust-grp-porteverglades"
 )
 
 # Internal team: Viewer on Customer Dashboards and Internal Dashboards
@@ -520,12 +554,18 @@ patch_folder_team_permission "${FOLDER_UIDS[gator]}" "$INTERNAL_TEAM_ID" 1
 patch_folder_team_permission "${FOLDER_UIDS[manson]}" "$INTERNAL_TEAM_ID" 1
 patch_folder_team_permission "${FOLDER_UIDS[boynton]}" "$INTERNAL_TEAM_ID" 1
 patch_folder_team_permission "${FOLDER_UIDS[charleston]}" "$INTERNAL_TEAM_ID" 1
+patch_folder_team_permission "${FOLDER_UIDS[hueneme]}" "$INTERNAL_TEAM_ID" 1
 # Internal-only folders (no customer team): explicit grant prevents the
 # default org-role Viewer permission from exposing them to all customers.
 patch_folder_team_permission "${FOLDER_UIDS[hail]}" "$INTERNAL_TEAM_ID" 1
 patch_folder_team_permission "${FOLDER_UIDS[lakeWorth]}" "$INTERNAL_TEAM_ID" 1
 patch_folder_team_permission "${FOLDER_UIDS[lakeworth]}" "$INTERNAL_TEAM_ID" 1
 patch_folder_team_permission "${FOLDER_UIDS[mobilebay]}" "$INTERNAL_TEAM_ID" 1
+# grp_portEverGlades: Internal always gets View; the customer team is added
+# further down with the other per-group teams (port_everglades account created
+# 2026-11-27).  Both entries are required — a newly provisioned folder starts
+# with org-wide Editor+Viewer defaults that expose it to every customer.
+patch_folder_team_permission "${FOLDER_UIDS[porteverglades]}" "$INTERNAL_TEAM_ID" 1
 
 # Per-group teams: Viewer on their folder only
 patch_folder_team_permission "${FOLDER_UIDS[portrichey]}" "$TEAM_PORTRICHEY" 1
@@ -543,6 +583,8 @@ patch_folder_team_permission "${FOLDER_UIDS[gator]}" "$TEAM_GATOR" 1
 patch_folder_team_permission "${FOLDER_UIDS[manson]}" "$TEAM_MANSON" 1
 patch_folder_team_permission "${FOLDER_UIDS[boynton]}" "$TEAM_BOYNTON" 1
 patch_folder_team_permission "${FOLDER_UIDS[charleston]}" "$TEAM_CHARLESTON" 1
+patch_folder_team_permission "${FOLDER_UIDS[hueneme]}" "$TEAM_HUENEME" 1
+patch_folder_team_permission "${FOLDER_UIDS[porteverglades]}" "$TEAM_PORTEVERGLADES" 1
 
 log "=== Step 6: Set home dashboards for test users ==="
 # Customer accounts: resolve primary dashboard from the group provisioning folder
@@ -577,6 +619,10 @@ set_user_home_dashboard "boynton"           "$PW_BOYNTON"           "$(resolve_h
 set_user_home_dashboard "test_boynton"      "$TEST_PW_BOYNTON"      "$(resolve_home_dashboard_uid grp_boynton)"
 set_user_home_dashboard "charleston"        "$PW_CHARLESTON"        "$(resolve_home_dashboard_uid grp_charleston)"
 set_user_home_dashboard "test_charleston"   "$TEST_PW_CHARLESTON"   "$(resolve_home_dashboard_uid grp_charleston)"
+set_user_home_dashboard "port_hueneme"      "$PW_HUENEME"           "$(resolve_home_dashboard_uid grp_hueneme)"
+set_user_home_dashboard "test_hueneme"      "$TEST_PW_HUENEME"      "$(resolve_home_dashboard_uid grp_hueneme)"
+set_user_home_dashboard "port_everglades"   "$PW_PORTEVERGLADES"    "$(resolve_home_dashboard_uid grp_portEverglades)"
+set_user_home_dashboard "test_port_everglades" "$TEST_PW_PORTEVERGLADES" "$(resolve_home_dashboard_uid grp_portEverglades)"
 
 log "=== Done ==="
 log ""
@@ -612,6 +658,8 @@ log "  boynton            PW_BOYNTON            Boynton Beach + Customers"
 log "  test_boynton       TEST_PW_BOYNTON       Boynton Beach + Customers"
 log "  charleston         PW_CHARLESTON         Charleston + Customers"
 log "  test_charleston    TEST_PW_CHARLESTON    Charleston + Customers"
+log "  port_hueneme       PW_HUENEME            Port Hueneme + Customers"
+log "  test_hueneme       TEST_PW_HUENEME       Port Hueneme + Customers"
 log ""
 log "To change a test password, update the variable in .env and re-run this script."
 log "To add a new customer group:"

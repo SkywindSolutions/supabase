@@ -168,26 +168,28 @@ DEFAULT_MONITORED_LOCATIONS: list[dict[str, Any]] = [
         "longitude": -75.961944,
     },
     # --- Charleston, SC (NOAA CO-OPS 8665530 + two local forecast points) ---
+    # locname is the three-part label the Charleston feed publishes
+    # ("Name | Physical location | Latitude/Longitude").
     {
         "group_id": "grp_charleston",
         "locid": "8665530",
-        "locname": "Charleston Harbor",
-        "latitude": 32.8031,
-        "longitude": -79.9163,
+        "locname": "Charleston Harbor | Ravenel Bridge | 32\u00b0 48.0318\u2032 N, 79\u00b0 54.9948\u2032 W",
+        "latitude": 32.80053,
+        "longitude": -79.91658,
     },
     {
         "group_id": "grp_charleston",
         "locid": "9990074",
-        "locname": "Charleston Harbor Offshore",
-        "latitude": 32.7188,
-        "longitude": -79.802,
+        "locname": "Charleston Harbor Offshore | Racon Buoy | 32\u00b0 35.3848\u2032 N, 79\u00b0 32.4917\u2032 W",
+        "latitude": 32.589747,
+        "longitude": -79.541528,
     },
     {
         "group_id": "grp_charleston",
         "locid": "9990075",
-        "locname": "Cooper River",
-        "latitude": 32.8933,
-        "longitude": -79.9611,
+        "locname": "Cooper River | North Charleston Terminal | 32\u00b0 53.9268\u2032 N, 79\u00b0 57.6199\u2032 W",
+        "latitude": 32.89878,
+        "longitude": -79.960332,
     },
     # --- Chatham, MA — operational_status excluded (no TC panel) ---
     {

@@ -7,11 +7,22 @@
 
 name: supabase
 
+# Cap container log growth.
+# The json-file logging driver has NO size limit by default, which allowed
+# kong (1.2 GB), supavisor (1.0 GB) and analytics (887 MB) to accumulate ~3.2 GB
+# of logs before 2026-11-24. 10 MB x 3 files caps each container at 30 MB.
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
 
   studio:
     container_name: supabase-studio
     image: supabase/studio:2026.03.16-sha-5528817
+    logging: *default-logging
     restart: unless-stopped
     healthcheck:
       test:
@@ -73,6 +84,7 @@ services:
   kong:
     container_name: supabase-kong
     image: kong/kong:3.9.1
+    logging: *default-logging
     restart: unless-stopped
     networks:
       default:
@@ -126,6 +138,7 @@ services:
   auth:
     container_name: supabase-auth
     image: supabase/gotrue:v2.186.0
+    logging: *default-logging
     restart: unless-stopped
     healthcheck:
       test:
@@ -253,6 +266,7 @@ services:
   rest:
     container_name: supabase-rest
     image: postgrest/postgrest:v14.6
+    logging: *default-logging
     restart: unless-stopped
     depends_on:
       db:
@@ -278,6 +292,7 @@ services:
     # This container name looks inconsistent but is correct because realtime constructs tenant id by parsing the subdomain
     container_name: realtime-dev.supabase-realtime
     image: supabase/realtime:v2.76.5
+    logging: *default-logging
     restart: unless-stopped
     depends_on:
       db:
@@ -323,6 +338,7 @@ services:
   storage:
     container_name: supabase-storage
     image: supabase/storage-api:v1.44.2
+    logging: *default-logging
     restart: unless-stopped
     depends_on:
       db:
@@ -385,6 +401,7 @@ services:
   imgproxy:
     container_name: supabase-imgproxy
     image: darthsim/imgproxy:v3.30.1
+    logging: *default-logging
     restart: unless-stopped
     volumes:
       - ./volumes/storage:/var/lib/storage:z
@@ -408,6 +425,7 @@ services:
   meta:
     container_name: supabase-meta
     image: supabase/postgres-meta:v0.95.2
+    logging: *default-logging
     restart: unless-stopped
     depends_on:
       db:
@@ -425,6 +443,7 @@ services:
   functions:
     container_name: supabase-edge-functions
     image: supabase/edge-runtime:v1.71.2
+    logging: *default-logging
     restart: unless-stopped
     volumes:
       - ./volumes/functions:/home/deno/functions:Z
@@ -456,6 +475,7 @@ services:
   analytics:
     container_name: supabase-analytics
     image: supabase/logflare:1.31.2
+    logging: *default-logging
     restart: unless-stopped
     # ports:
     #   - 4000:4000
@@ -504,7 +524,17 @@ services:
   db:
     container_name: supabase-db
     image: supabase/postgres:15.8.1.085
+    logging: *default-logging
     restart: unless-stopped
+    # PostgreSQL allocates dynamic shared memory (dynamic_shared_memory_type=posix)
+    # in /dev/shm. Docker's 64 MB default made VACUUM / autovacuum with any
+    # parallel maintenance worker fail with "could not resize shared memory
+    # segment", which is why `max_parallel_maintenance_workers` had to be forced
+    # to 0 and maintenance_work_mem capped at 64 MB. 1 GB removes that limit.
+    shm_size: 1gb
+    # Postgres needs time for a clean fast shutdown. Without this Docker SIGKILLs
+    # the container after 10 s, forcing crash recovery on the next start.
+    stop_grace_period: 60s
     volumes:
       - ./volumes/db/realtime.sql:/docker-entrypoint-initdb.d/migrations/99-realtime.sql:Z
       # Must be superuser to create event trigger
@@ -558,6 +588,7 @@ services:
   vector:
     container_name: supabase-vector
     image: timberio/vector:0.53.0-alpine
+    logging: *default-logging
     restart: unless-stopped
     volumes:
       - ./volumes/logs/vector.yml:/etc/vector/vector.yml:ro,z
@@ -589,6 +620,7 @@ services:
   supavisor:
     container_name: supabase-pooler
     image: supabase/supavisor:2.7.4
+    logging: *default-logging
     restart: unless-stopped
     ports:
       - ${POSTGRES_PORT}:5432

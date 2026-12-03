@@ -1,0 +1,2755 @@
+{
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": {
+          "type": "grafana",
+          "uid": "-- Grafana --"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "description": "Wind (10 m and 30 m), sea-state, tide and extended tide outlook for Port Everglades Forecasts at Mangroves, Channel and Turning Basin East. Tide heights are ft above MLLW (assumed datum \u2014 pending confirmation); wave height is shown in feet. The lightning tile counts observed flashes within 10 mi over the last hour; everything else is forecast.",
+  "editable": false,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "id": null,
+  "links": [],
+  "panels": [
+    {
+      "datasource": {
+        "type": "postgres",
+        "uid": "supabase-postgres"
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "id": 150,
+      "options": {
+        "code": {
+          "language": "html",
+          "showLineNumbers": false,
+          "showMiniMap": false
+        },
+        "content": "<div style=\"padding:2px 6px;\"><div style=\"font-size:30px;font-weight:700;line-height:1.25;color:#3274D9;\">Port Everglades, Florida</div><div style=\"font-size:15px;margin-top:4px;color:rgba(128,128,128,0.95);\">${location:text}</div></div>",
+        "mode": "html"
+      },
+      "title": "",
+      "type": "text"
+    },
+    {
+      "datasource": {
+        "type": "postgres",
+        "uid": "supabase-postgres"
+      },
+      "description": "Current local time at the forecast location.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "none"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "time:HH:mm"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 3,
+        "w": 3,
+        "x": 0,
+        "y": 4
+      },
+      "id": 100,
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value",
+        "text": {
+          "valueSize": 28
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "supabase-postgres"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT\n  EXTRACT(EPOCH FROM NOW()) * 1000 AS current_time",
+          "refId": "A"
+        }
+      ],
+      "title": "Time",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "postgres",
+        "uid": "supabase-postgres"
+      },
+      "description": "Displays lightning flashes within 10 miles of the selected site over the past 60 minutes. Updated every minute.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 1
+              },
+              {
+                "color": "red",
+                "value": 5
+              }
+            ]
+          },
+          "unit": "short",
+          "decimals": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "flashes_60min"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Flashes"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "yellow",
+                      "value": 1
+                    },
+                    {
+                      "color": "red",
+                      "value": 5
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 3,
+        "w": 3,
+        "x": 3,
+        "y": 4
+      },
+      "id": 61,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value",
+        "text": {
+          "valueSize": 34
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "supabase-postgres"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "WITH site AS (\n  SELECT latitude AS lat, longitude AS lon\n  FROM public.forecast_locations\n  WHERE group_id = 'grp_portEverglades' AND locid = '$location'\n  LIMIT 1\n)\nSELECT\n  COUNT(*) AS flashes_60min\nFROM public.lightning_flashes f\nCROSS JOIN site\nWHERE\n  f.group_id = 'grp_portEverglades'\n  AND f.flash_time >= NOW() - INTERVAL '60 minutes'\n  AND f.flash_time <= NOW()",
+          "refId": "A"
+        }
+      ],
+      "title": "Lightning",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "postgres",
+        "uid": "supabase-postgres"
+      },
+      "description": "Most recent predicted wind speed at the selected height.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 15
+              },
+              {
+                "color": "red",
+                "value": 25
+              }
+            ]
+          },
+          "unit": "velocityknot"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "windspd"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Wind Speed"
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 3,
+        "w": 3,
+        "x": 6,
+        "y": 4
+      },
+      "id": 2,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value",
+        "text": {
+          "valueSize": 28
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "supabase-postgres"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT\n  windspdmean AS windspd\nFROM forecast_data\nWHERE\n  windspdmean IS NOT NULL\n  AND locid = '$location'\n  AND group_id = 'grp_portEverglades'\n  AND model = '$wind_model'\n  AND height_m = ${height_m:raw}\n  AND timestamp <= NOW()::TIMESTAMPTZ\nORDER BY timestamp DESC, startdt DESC NULLS LAST\nLIMIT 1",
+          "refId": "A"
+        }
+      ],
+      "title": "Wind Speed",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "postgres",
+        "uid": "supabase-postgres"
+      },
+      "description": "The strongest wind the forecast considers likely at the selected height.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 15
+              },
+              {
+                "color": "red",
+                "value": 25
+              }
+            ]
+          },
+          "unit": "velocityknot"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "gust"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Gusts"
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 3,
+        "w": 3,
+        "x": 9,
+        "y": 4
+      },
+      "id": 102,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value",
+        "text": {
+          "valueSize": 28
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "supabase-postgres"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT\n  windspdub AS gust\nFROM forecast_data\nWHERE\n  windspdub IS NOT NULL\n  AND locid = '$location'\n  AND group_id = 'grp_portEverglades'\n  AND model = '$wind_model'\n  AND height_m = ${height_m:raw}\n  AND timestamp <= NOW()::TIMESTAMPTZ\nORDER BY timestamp DESC, startdt DESC NULLS LAST\nLIMIT 1",
+          "refId": "A"
+        }
+      ],
+      "title": "Gusts",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "postgres",
+        "uid": "supabase-postgres"
+      },
+      "description": "Most recent predicted wind direction (the direction the wind comes from) at the selected height.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [
+            {
+              "type": "range",
+              "options": {
+                "from": 0,
+                "to": 11.25,
+                "result": {
+                  "text": "N"
+                }
+              }
+            },
+            {
+              "type": "range",
+              "options": {
+                "from": 11.25,
+                "to": 33.75,
+                "result": {
+                  "text": "NNE"
+                }
+              }
+            },
+            {
+              "type": "range",
+              "options": {
+                "from": 33.75,
+                "to": 56.25,
+                "result": {
+                  "text": "NE"
+                }
+              }
+            },
+            {
+              "type": "range",
+              "options": {
+                "from": 56.25,
+                "to": 78.75,
+                "result": {
+                  "text": "ENE"
+                }
+              }
+            },
+            {
+              "type": "range",
+              "options": {
+                "from": 78.75,
+                "to": 101.25,
+                "result": {
+                  "text": "E"
+                }
+              }
+            },
+            {
+              "type": "range",
+              "options": {
+                "from": 101.25,
+                "to": 123.75,
+                "result": {
+                  "text": "ESE"
+                }
+              }
+            },
+            {
+              "type": "range",
+              "options": {
+                "from": 123.75,
+                "to": 146.25,
+                "result": {
+                  "text": "SE"
+                }
+              }
+            },
+            {
+              "type": "range",
+              "options": {
+                "from": 146.25,
+                "to": 168.75,
+                "result": {
+                  "text": "SSE"
+                }
+              }
+            },
+            {
+              "type": "range",
+              "options": {
+                "from": 168.75,
+                "to": 191.25,
+                "result": {
+                  "text": "S"
+                }
+              }
+            },
+            {
+              "type": "range",
+              "options": {
+                "from": 191.25,
+                "to": 213.75,
+                "result": {
+                  "text": "SSW"
+                }
+              }
+            },
+            {
+              "type": "range",
+              "options": {
+                "from": 213.75,
+                "to": 236.25,
+                "result": {
+                  "text": "SW"
+                }
+              }
+            },
+            {
+              "type": "range",
+              "options": {
+                "from": 236.25,
+                "to": 258.75,
+                "result": {
+                  "text": "WSW"
+                }
+              }
+            },
+            {
+              "type": "range",
+              "options": {
+                "from": 258.75,
+                "to": 281.25,
+                "result": {
+                  "text": "W"
+                }
+              }
+            },
+            {
+              "type": "range",
+              "options": {
+                "from": 281.25,
+                "to": 303.75,
+                "result": {
+                  "text": "WNW"
+                }
+              }
+            },
+            {
+              "type": "range",
+              "options": {
+                "from": 303.75,
+                "to": 326.25,
+                "result": {
+                  "text": "NW"
+                }
+              }
+            },
+            {
+              "type": "range",
+              "options": {
+                "from": 326.25,
+                "to": 348.75,
+                "result": {
+                  "text": "NNW"
+                }
+              }
+            },
+            {
+              "type": "range",
+              "options": {
+                "from": 348.75,
+                "to": 360,
+                "result": {
+                  "text": "N"
+                }
+              }
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "degree"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "winddirmean"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Direction"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 3,
+        "w": 3,
+        "x": 12,
+        "y": 4
+      },
+      "id": 101,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value",
+        "text": {
+          "valueSize": 28
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "supabase-postgres"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT\n  (MOD(MOD(winddirmean::numeric, 360) + 360, 360))::float AS winddirmean\nFROM forecast_data\nWHERE\n  winddirmean IS NOT NULL\n  AND locid = '$location'\n  AND group_id = 'grp_portEverglades'\n  AND model = '$wind_model'\n  AND height_m = ${height_m:raw}\n  AND timestamp <= NOW()::TIMESTAMPTZ\nORDER BY timestamp DESC, startdt DESC NULLS LAST\nLIMIT 1",
+          "refId": "A"
+        }
+      ],
+      "title": "Direction",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "postgres",
+        "uid": "supabase-postgres"
+      },
+      "description": "Current tide height at the selected location.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 0
+              }
+            ]
+          },
+          "unit": "lengthft"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "tidemean_display"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Current Tide"
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 3,
+        "w": 3,
+        "x": 15,
+        "y": 4
+      },
+      "id": 13,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value",
+        "text": {
+          "valueSize": 28
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "supabase-postgres"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "WITH before_pt AS (\n  SELECT v.timestamp, v.tidemean_display\n  FROM public.v_forecast_data_display v\n  WHERE\n    v.tidemean_display IS NOT NULL\n    AND v.locid = '$location'\n    AND v.group_id = 'grp_portEverglades'\n    AND v.model = '$tide_model'\n    AND v.timestamp <= NOW()::TIMESTAMPTZ\n  ORDER BY v.timestamp DESC, v.startdt DESC NULLS LAST\n  LIMIT 1\n),\nafter_pt AS (\n  SELECT v.timestamp, v.tidemean_display\n  FROM public.v_forecast_data_display v\n  WHERE\n    v.tidemean_display IS NOT NULL\n    AND v.locid = '$location'\n    AND v.group_id = 'grp_portEverglades'\n    AND v.model = '$tide_model'\n    AND v.timestamp > NOW()::TIMESTAMPTZ\n  ORDER BY v.timestamp ASC, v.startdt DESC NULLS LAST\n  LIMIT 1\n)\nSELECT\n  CASE\n    WHEN b.timestamp IS NOT NULL AND a.timestamp IS NOT NULL\n      THEN b.tidemean_display + (a.tidemean_display - b.tidemean_display)\n        * EXTRACT(EPOCH FROM (NOW()::TIMESTAMPTZ - b.timestamp))\n        / NULLIF(EXTRACT(EPOCH FROM (a.timestamp - b.timestamp)), 0)\n    ELSE COALESCE(b.tidemean_display, a.tidemean_display)\n  END AS tidemean_display\nFROM (SELECT 1) _\nLEFT JOIN before_pt b ON true\nLEFT JOIN after_pt a ON true",
+          "refId": "A"
+        }
+      ],
+      "title": "Current Tide",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "postgres",
+        "uid": "supabase-postgres"
+      },
+      "description": "Highest chance of a thunderstorm in the next 24 hours at the selected location. Thresholds: green below 25%, yellow from 25%, orange from 50%, red from 75%.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 0.25
+              },
+              {
+                "color": "orange",
+                "value": 0.5
+              },
+              {
+                "color": "red",
+                "value": 0.75
+              }
+            ]
+          },
+          "unit": "percentunit"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "pot"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Lightning Prob"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 3,
+        "w": 3,
+        "x": 18,
+        "y": 4
+      },
+      "id": 103,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value",
+        "text": {
+          "valueSize": 28
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "supabase-postgres"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT\n  MAX(pot) AS pot\nFROM (\n  SELECT DISTINCT ON (timestamp) timestamp, pot\n  FROM forecast_data\n  WHERE\n    pot IS NOT NULL\n    AND locid = '$location'\n    AND group_id = 'grp_portEverglades'\n    AND model = '$wind_model'\n    AND timestamp >= NOW()::TIMESTAMPTZ\n    AND timestamp <= NOW()::TIMESTAMPTZ + INTERVAL '24 hours'\n  ORDER BY timestamp, startdt DESC NULLS LAST\n) s",
+          "refId": "A"
+        }
+      ],
+      "title": "Storm % 24h",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "postgres",
+        "uid": "supabase-postgres"
+      },
+      "description": "Time of the highest thunderstorm probability within the next 24 hours at the selected location (the value shown in the tile beside this one).",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "none"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "time:MM-DD h:mm A"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "peak_time"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Peak Prob Time"
+              },
+              {
+                "id": "unit",
+                "value": "time:MM-DD h:mm A"
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 3,
+        "w": 3,
+        "x": 21,
+        "y": 4
+      },
+      "id": 107,
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value",
+        "text": {
+          "valueSize": 20
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "supabase-postgres"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT\n  EXTRACT(EPOCH FROM timestamp) * 1000 AS peak_time\nFROM (\n  SELECT DISTINCT ON (timestamp) timestamp, pot\n  FROM forecast_data\n  WHERE\n    pot IS NOT NULL\n    AND locid = '$location'\n    AND group_id = 'grp_portEverglades'\n    AND model = '$wind_model'\n    AND timestamp >= NOW()::TIMESTAMPTZ\n    AND timestamp <= NOW()::TIMESTAMPTZ + INTERVAL '24 hours'\n  ORDER BY timestamp, startdt DESC NULLS LAST\n) s\nORDER BY pot DESC, timestamp ASC\nLIMIT 1",
+          "refId": "A"
+        }
+      ],
+      "title": "Peak Time",
+      "type": "stat"
+    },
+    {
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 7
+      },
+      "id": 900,
+      "panels": [],
+      "title": "Wind Forecast (Next 7 Days)",
+      "type": "row"
+    },
+    {
+      "datasource": {
+        "type": "postgres",
+        "uid": "supabase-postgres"
+      },
+      "description": "Predicted wind speed (kt) with the 90 % lower/upper bounds at the selected height.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "Wind Speed (kt)",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "auto",
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          },
+          "unit": "velocityknot"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "windspdmean"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Predicted Wind Speed"
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "solid"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "windspdub"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Wind Speed (upper bound)"
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "dash": [
+                    10,
+                    10
+                  ],
+                  "fill": "dash"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "custom.fillBelowTo",
+                "value": "windspdlb"
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 10
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "windspdlb"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Wind Speed (lower bound)"
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "dash": [
+                    10,
+                    10
+                  ],
+                  "fill": "dash"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "winddir_tooltip"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Predicted Wind Direction"
+              },
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "max",
+                "value": 360
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "hidden"
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 0
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              },
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": true,
+                  "tooltip": false,
+                  "viz": false
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 0,
+                      "to": 25,
+                      "result": {
+                        "text": "N"
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 25,
+                      "to": 75,
+                      "result": {
+                        "text": "NE"
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 75,
+                      "to": 125,
+                      "result": {
+                        "text": "E"
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 125,
+                      "to": 175,
+                      "result": {
+                        "text": "SE"
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 175,
+                      "to": 225,
+                      "result": {
+                        "text": "S"
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 225,
+                      "to": 275,
+                      "result": {
+                        "text": "SW"
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 275,
+                      "to": 325,
+                      "result": {
+                        "text": "W"
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 325,
+                      "to": 360,
+                      "result": {
+                        "text": "NW"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 11,
+        "w": 24,
+        "x": 0,
+        "y": 8
+      },
+      "id": 1,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "supabase-postgres"
+          },
+          "editorMode": "code",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "WITH src AS (\n  SELECT DISTINCT ON (timestamp)\n    timestamp AS \"time\",\n    windspdmean,\n    windspdlb,\n    windspdub,\n    (MOD(MOD(winddirmean::numeric, 360) + 360, 360))::float AS winddir_tooltip\n  FROM forecast_data\n  WHERE\n    windspdmean IS NOT NULL\n    AND locid = '$location'\n    AND group_id = 'grp_portEverglades'\n    AND model = '$wind_model'\n    AND height_m = ${height_m:raw}\n    AND timestamp >= $__timeFrom()\n    AND timestamp < $__timeTo()\n  ORDER BY timestamp, startdt DESC NULLS LAST\n)\nSELECT\n  src.\"time\",\n  src.windspdmean,\n  src.windspdlb,\n  src.windspdub,\n  src.winddir_tooltip\nFROM src\nORDER BY 1",
+          "refId": "A"
+        }
+      ],
+      "title": "Wind Forecast | ${location:text}",
+      "type": "timeseries",
+      "timeFrom": "+7d",
+      "timeShift": null,
+      "hideTimeOverride": false
+    },
+    {
+      "datasource": {
+        "type": "postgres",
+        "uid": "supabase-postgres"
+      },
+      "description": "Wind direction at the selected height, one arrow per 6 hours. Each arrow points in the direction the wind is blowing toward; the tooltip gives the compass point and degrees the wind comes from. Hover an arrow for its exact time and bearing.",
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 3,
+        "w": 24,
+        "x": 0,
+        "y": 19
+      },
+      "id": 151,
+      "options": {
+        "editorMode": "code",
+        "getOption": "const TZ = 'America/New_York';\nconst theme = context.grafana.theme;\nconst labelColor = theme.colors.text.secondary;\nconst lineColor = theme.colors.border.weak;\nconst arrowColor = theme.visualization && theme.visualization.getColorByName\n  ? theme.visualization.getColorByName('blue')\n  : '#5794F2';\nconst data = context.panel.data;\nconst tr = data.timeRange;\nlet times = [], dirs = [];\n(context.panel.data.series || []).forEach((s) => {\n  const f = s.fields || [];\n  const tf = f.find((x) => x.type === 'time');\n  const df = f.find((x) => x.name === 'dir');\n  if (tf && df && !times.length) { times = tf.values; dirs = df.values; }\n});\nconst COMPASS = ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'];\nconst compass = (d) => COMPASS[Math.round((((d % 360) + 360) % 360) / 22.5) % 16];\n// Format in the dashboard timezone without relying on the browser's locale.\n// (Do NOT use context.echarts.format.formatTime: its token engine leaves an\n// unrecognised hour token literal, which rendered labels as \"10/14 HH:00\".)\nconst parts = (ms) => {\n  const o = {};\n  new Intl.DateTimeFormat('en-US', {\n    timeZone: TZ, month: '2-digit', day: '2-digit',\n    hour: '2-digit', minute: '2-digit', hour12: false,\n  }).formatToParts(new Date(ms)).forEach((p) => { o[p.type] = p.value; });\n  return o;\n};\nconst fmtTime = (ms) => {\n  const p = parts(ms);\n  const hh = p.hour === '24' ? '00' : p.hour;\n  return p.month + '/' + p.day + ' ' + hh + ':' + p.minute;\n};\nconst pts = [];\nfor (let i = 0; i < times.length; i++) {\n  const d = Number(dirs[i]);\n  if (!isFinite(d)) continue;\n  pts.push({ value: [times[i], 0.5], symbolRotate: d, deg: Math.round(((d % 360) + 360) % 360) });\n}\nreturn {\n  animation: false,\n  useUTC: false,\n  backgroundColor: 'transparent',\n  grid: { left: 78, right: 15, top: 2, bottom: 24, containLabel: false },\n  tooltip: {\n    trigger: 'item',\n    formatter: (p) => fmtTime(p.value[0]) + '   ' + compass(p.data.symbolRotate) + ' (' + p.data.deg + '\\u00b0)'\n  },\n  xAxis: {\n    type: 'time',\n    min: tr.from.valueOf(),\n    max: tr.to.valueOf(),\n    axisLine: { show: true, lineStyle: { color: lineColor } },\n    axisTick: { show: false },\n    axisLabel: {\n      show: true,\n      hideOverlap: true,\n      fontSize: 11,\n      margin: 8,\n      color: labelColor,\n      formatter: (v) => fmtTime(v)\n    },\n    splitLine: { show: true, lineStyle: { color: lineColor } },\n    splitNumber: 7\n  },\n  yAxis: { type: 'value', min: 0, max: 1, show: false },\n  series: [{\n    type: 'scatter',\n    symbol: 'path://M0,-10 L6.5,8 L0,4 L-6.5,8 Z',\n    symbolSize: 20,\n    itemStyle: { color: arrowColor },\n    data: pts\n  }]\n};",
+        "renderer": "canvas"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "supabase-postgres"
+          },
+          "editorMode": "code",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "WITH src AS (\n  SELECT DISTINCT ON (timestamp)\n    timestamp AS \"time\",\n    MOD(MOD(winddirmean::numeric, 360) + 360, 360) AS dir\n  FROM forecast_data\n  WHERE\n    winddirmean IS NOT NULL\n    AND locid = '$location'\n    AND group_id = 'grp_portEverglades'\n    AND model = '$wind_model'\n    AND height_m = ${height_m:raw}\n    AND timestamp >= $__timeFrom()\n    AND timestamp < $__timeTo()\n  ORDER BY timestamp, startdt DESC NULLS LAST\n)\nSELECT src.\"time\", ROUND(src.dir, 1)::float AS dir\nFROM src\nWHERE EXTRACT(HOUR FROM src.\"time\" AT TIME ZONE 'UTC')::int % 6 = 0\nORDER BY 1",
+          "refId": "A"
+        }
+      ],
+      "title": "",
+      "type": "volkovlabs-echarts-panel",
+      "timeFrom": "+7d",
+      "timeShift": null,
+      "hideTimeOverride": false
+    },
+    {
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 22
+      },
+      "id": 903,
+      "panels": [],
+      "title": "Sea State Forecast (Next 7 Days)",
+      "type": "row"
+    },
+    {
+      "datasource": {
+        "type": "postgres",
+        "uid": "supabase-postgres"
+      },
+      "description": "Wave sea-state forecast: significant wave height (ft, left axis), primary wave period (s, right axis), and primary wave direction (compass + degrees in the tooltip) at each forecast hour. Wave height is deterministic; low/central/high differ only by the stated assumptions.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "Wave Height (ft)",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "auto",
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "lengthft"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "htsgw_ft"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Wave Height (ft)"
+              },
+              {
+                "id": "unit",
+                "value": "lengthft"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "left"
+              },
+              {
+                "id": "custom.axisLabel",
+                "value": "Wave Height (ft)"
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "solid"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "perpw"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Wave Period (s)"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "unit",
+                "value": "s"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "right"
+              },
+              {
+                "id": "custom.axisLabel",
+                "value": "Wave Period (s)"
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "dash": [
+                    6,
+                    6
+                  ],
+                  "fill": "dash"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "dirpw_compass"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Wave Direction (compass)"
+              },
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "max",
+                "value": 360
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "hidden"
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 0
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              },
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": true,
+                  "tooltip": false,
+                  "viz": false
+                }
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 0,
+                      "to": 25,
+                      "result": {
+                        "text": "N"
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 25,
+                      "to": 75,
+                      "result": {
+                        "text": "NE"
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 75,
+                      "to": 125,
+                      "result": {
+                        "text": "E"
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 125,
+                      "to": 175,
+                      "result": {
+                        "text": "SE"
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 175,
+                      "to": 225,
+                      "result": {
+                        "text": "S"
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 225,
+                      "to": 275,
+                      "result": {
+                        "text": "SW"
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 275,
+                      "to": 325,
+                      "result": {
+                        "text": "W"
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 325,
+                      "to": 360,
+                      "result": {
+                        "text": "NW"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "dirpw_deg"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Wave Direction (\u00b0)"
+              },
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "max",
+                "value": 360
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "hidden"
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 0
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              },
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": true,
+                  "tooltip": false,
+                  "viz": false
+                }
+              },
+              {
+                "id": "unit",
+                "value": "degree"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 11,
+        "w": 24,
+        "x": 0,
+        "y": 23
+      },
+      "id": 104,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "supabase-postgres"
+          },
+          "editorMode": "code",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "WITH src AS (\n  SELECT DISTINCT ON (timestamp)\n    timestamp AS \"time\",\n    ROUND(htsgw_display::numeric, 2) AS htsgw_ft,\n    ROUND(perpw_display::numeric, 1) AS perpw,\n    MOD(MOD(dirpw_display::numeric, 360) + 360, 360) AS dirpw_compass,\n    MOD(MOD(dirpw_display::numeric, 360) + 360, 360) AS dirpw_deg\n  FROM public.v_forecast_data_display\n  WHERE\n    (htsgw IS NOT NULL OR perpw IS NOT NULL OR dirpw IS NOT NULL)\n    AND locid = '$location'\n    AND group_id = 'grp_portEverglades'\n    AND model = '$sea_state_model'\n    AND timestamp >= $__timeFrom()\n    AND timestamp < $__timeTo()\n  ORDER BY timestamp, startdt DESC NULLS LAST\n)\nSELECT * FROM src ORDER BY 1",
+          "refId": "A"
+        }
+      ],
+      "timeFrom": "+7d",
+      "timeShift": null,
+      "hideTimeOverride": false,
+      "title": "Sea State Forecast | ${location:text}",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "postgres",
+        "uid": "supabase-postgres"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "filterable": false,
+            "inspect": false
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Last Updated"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "dateTimeAsLocal"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Wave Height (ft)"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "lengthft"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "gradient"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "yellow",
+                      "value": 3
+                    },
+                    {
+                      "color": "red",
+                      "value": 6
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Wave Period (s)"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "s"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Wave Direction (\u00b0)"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "degree"
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 24,
+        "x": 0,
+        "y": 34
+      },
+      "id": 33,
+      "options": {
+        "cellHeight": "sm",
+        "footer": {
+          "countRows": false,
+          "fields": "",
+          "reducer": [
+            "sum"
+          ],
+          "show": false
+        },
+        "showHeader": true
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "supabase-postgres"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT\n  l.locname AS \"Location\",\n  f.timestamp AS \"Last Updated\",\n  ROUND(f.htsgw_display::numeric, 2) AS \"Wave Height (ft)\",\n  ROUND(f.perpw_display::numeric, 1) AS \"Wave Period (s)\",\n  ROUND(MOD(MOD(f.dirpw_display::numeric, 360) + 360, 360)::numeric, 0)\n    AS \"Wave Direction (\u00b0)\"\nFROM public.forecast_locations l\nCROSS JOIN LATERAL (\n  SELECT v.timestamp, v.htsgw_display, v.perpw_display, v.dirpw_display\n  FROM public.v_forecast_data_display v\n  WHERE\n    v.group_id = 'grp_portEverglades'\n    AND v.model = '$sea_state_model'\n    AND v.locname = l.locname\n    AND v.htsgw IS NOT NULL\n    AND v.timestamp <= NOW()::TIMESTAMPTZ\n  ORDER BY v.timestamp DESC, v.startdt DESC NULLS LAST\n  LIMIT 1\n) f\nWHERE l.group_id = 'grp_portEverglades'\nORDER BY 1",
+          "refId": "A"
+        }
+      ],
+      "title": "Sea State by Location",
+      "type": "table",
+      "description": "Most recent significant wave height, primary wave period and primary wave direction at each Port Everglades forecast point."
+    },
+    {
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 41
+      },
+      "id": 901,
+      "panels": [],
+      "title": "Tide Forecast (Next 7 Days)",
+      "type": "row"
+    },
+    {
+      "datasource": {
+        "type": "postgres",
+        "uid": "supabase-postgres"
+      },
+      "description": "Tide height forecast with upper/lower bounds for the selected location.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "Tide Height (ft, ${datum})",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "auto",
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "lengthft"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "tidemean_display"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Predicted Value"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "solid"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "tideub_display"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Tide (upper bound)"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "dash": [
+                    10,
+                    10
+                  ],
+                  "fill": "dash"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "custom.fillBelowTo",
+                "value": "tidelb_display"
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 10
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "tidelb_display"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Tide (lower bound)"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "dash": [
+                    10,
+                    10
+                  ],
+                  "fill": "dash"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byType",
+              "options": "time"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "time:   M/D h A   "
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 10,
+        "w": 24,
+        "x": 0,
+        "y": 42
+      },
+      "id": 10,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "supabase-postgres"
+          },
+          "editorMode": "code",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "WITH latest AS (\n  SELECT DISTINCT ON (\"timestamp\")\n    \"timestamp\" AS ts,\n    id\n  FROM public.forecast_data\n  WHERE\n    group_id = 'grp_portEverglades'\n    AND model = '$tide_model'\n    AND locid = '$location'\n    AND tidemean IS NOT NULL\n    AND \"timestamp\" >= $__timeFrom()\n    AND \"timestamp\" < $__timeTo()\n  ORDER BY \"timestamp\", startdt DESC NULLS LAST\n)\nSELECT\n  l.ts AS \"time\",\n  v.tidemean_display,\n  v.tideub_display,\n  v.tidelb_display\nFROM latest l\nJOIN public.v_forecast_data_display v ON v.id = l.id\nORDER BY l.ts",
+          "refId": "A"
+        }
+      ],
+      "title": "Tide Forecast | ${location:text}",
+      "type": "timeseries",
+      "timeFrom": "+7d",
+      "timeShift": null,
+      "hideTimeOverride": false
+    },
+    {
+      "datasource": {
+        "type": "postgres",
+        "uid": "supabase-postgres"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "filterable": false,
+            "inspect": false
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Predicted Value"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "lengthft"
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "blue",
+                      "value": null
+                    },
+                    {
+                      "color": "green",
+                      "value": 0
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "gradient"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Current Time"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "dateTimeAsLocal"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Datum"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 10,
+        "x": 0,
+        "y": 52
+      },
+      "id": 11,
+      "options": {
+        "cellHeight": "sm",
+        "footer": {
+          "countRows": false,
+          "fields": "",
+          "reducer": [
+            "sum"
+          ],
+          "show": false
+        },
+        "showHeader": true
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "supabase-postgres"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT\n  l.locname AS \"Location\",\n  NOW()::TIMESTAMPTZ AS \"Current Time\",\n  CASE\n    WHEN a.timestamp IS NOT NULL AND b.timestamp IS NOT NULL\n      THEN b.tidemean_display + (a.tidemean_display - b.tidemean_display)\n        * EXTRACT(EPOCH FROM (NOW()::TIMESTAMPTZ - b.timestamp))\n        / NULLIF(EXTRACT(EPOCH FROM (a.timestamp - b.timestamp)), 0)\n    ELSE COALESCE(b.tidemean_display, a.tidemean_display)\n  END AS \"Predicted Value\",\n  COALESCE(b.tide_datum, a.tide_datum) AS \"Datum\"\nFROM public.forecast_locations l\nCROSS JOIN LATERAL (\n  SELECT v.timestamp, v.tidemean_display, v.tide_datum\n  FROM public.v_forecast_data_display v\n  WHERE\n    v.group_id = 'grp_portEverglades'\n    AND v.model = '$tide_model'\n    AND v.locname = l.locname\n    AND v.tidemean_display IS NOT NULL\n    AND v.timestamp <= NOW()::TIMESTAMPTZ\n  ORDER BY v.timestamp DESC, v.startdt DESC NULLS LAST\n  LIMIT 1\n) b\nLEFT JOIN LATERAL (\n  SELECT v.timestamp, v.tidemean_display, v.tide_datum\n  FROM public.v_forecast_data_display v\n  WHERE\n    v.group_id = 'grp_portEverglades'\n    AND v.model = '$tide_model'\n    AND v.locname = l.locname\n    AND v.tidemean_display IS NOT NULL\n    AND v.timestamp > NOW()::TIMESTAMPTZ\n  ORDER BY v.timestamp ASC, v.startdt DESC NULLS LAST\n  LIMIT 1\n) a ON true\nWHERE l.group_id = 'grp_portEverglades'\nORDER BY 1",
+          "refId": "A"
+        }
+      ],
+      "title": "Tide by Location",
+      "type": "table",
+      "description": "Current tide height at each Port Everglades forecast point, interpolated between the bracketing samples of the freshest run. Heights are relative to the datum shown in the Datum column."
+    },
+    {
+      "datasource": {
+        "type": "postgres",
+        "uid": "supabase-postgres"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "filterable": false,
+            "inspect": false
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^Date"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "dateTimeAsLocal"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Predicted Value"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "lengthft"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Tide Upper Bound"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "lengthft"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Tide Lower Bound"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "lengthft"
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 14,
+        "x": 10,
+        "y": 52
+      },
+      "id": 12,
+      "options": {
+        "cellHeight": "sm",
+        "footer": {
+          "countRows": false,
+          "fields": "",
+          "reducer": [
+            "sum"
+          ],
+          "show": false
+        },
+        "showHeader": true
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "supabase-postgres"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "WITH latest AS (\n  SELECT DISTINCT ON (\"timestamp\")\n    \"timestamp\" AS ts,\n    id\n  FROM public.forecast_data\n  WHERE\n    group_id = 'grp_portEverglades'\n    AND model = '$tide_model'\n    AND locid = '$location'\n    AND tidemean IS NOT NULL\n    AND \"timestamp\" >= $__timeFrom()\n    AND \"timestamp\" < $__timeTo()\n  ORDER BY \"timestamp\", startdt DESC NULLS LAST\n)\nSELECT\n  l.ts AS \"Date (${__timezone})\",\n  v.tidemean_display AS \"Predicted Value\",\n  v.tideub_display AS \"Tide Upper Bound\",\n  v.tidelb_display AS \"Tide Lower Bound\"\nFROM latest l\nJOIN public.v_forecast_data_display v ON v.id = l.id\nORDER BY l.ts",
+          "refId": "A"
+        }
+      ],
+      "title": "Tide Forecast Data | ${location:text}",
+      "type": "table",
+      "timeFrom": "+7d",
+      "timeShift": null,
+      "hideTimeOverride": false
+    },
+    {
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 61
+      },
+      "id": 902,
+      "panels": [],
+      "title": "Extended Tide Outlook (30 Days)",
+      "type": "row"
+    },
+    {
+      "datasource": {
+        "type": "postgres",
+        "uid": "supabase-postgres"
+      },
+      "description": "Provides a 30-day tide outlook with a seasonal 90% prediction range to support advance planning and operational decisions.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "Tide Height (ft, ${datum})",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "auto",
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "lengthft"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "tidemean_display"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Predicted Value"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "solid"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "tideub_display"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Tide (upper bound)"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "dash": [
+                    10,
+                    10
+                  ],
+                  "fill": "dash"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "custom.fillBelowTo",
+                "value": "tidelb_display"
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 10
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "tidelb_display"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Tide (lower bound)"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "dash": [
+                    10,
+                    10
+                  ],
+                  "fill": "dash"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byType",
+              "options": "time"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "time:   M/D h A   "
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 10,
+        "w": 24,
+        "x": 0,
+        "y": 62
+      },
+      "id": 14,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "supabase-postgres"
+          },
+          "editorMode": "code",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "WITH latest AS (\n  SELECT DISTINCT ON (\"timestamp\")\n    \"timestamp\" AS ts,\n    id\n  FROM public.forecast_data\n  WHERE\n    group_id = 'grp_portEverglades'\n    AND model = '$tide_fallback_model'\n    AND locid = '$location'\n    AND tidemean IS NOT NULL\n    AND \"timestamp\" >= $__timeFrom()\n    AND \"timestamp\" < $__timeTo()\n  ORDER BY \"timestamp\", startdt DESC NULLS LAST\n)\nSELECT\n  l.ts AS \"time\",\n  v.tidemean_display,\n  v.tideub_display,\n  v.tidelb_display\nFROM latest l\nJOIN public.v_forecast_data_display v ON v.id = l.id\nORDER BY l.ts",
+          "refId": "A"
+        }
+      ],
+      "title": "Extended Tide Outlook (30 Days) | ${location:text}",
+      "type": "timeseries",
+      "timeFrom": "+30d",
+      "timeShift": null,
+      "hideTimeOverride": false
+    }
+  ],
+  "refresh": "1m",
+  "schemaVersion": 39,
+  "tags": [
+    "customer",
+    "port everglades",
+    "wind",
+    "tide",
+    "sea state",
+    "lightning",
+    "combined"
+  ],
+  "templating": {
+    "list": [
+      {
+        "current": {
+          "text": "wind_nbm",
+          "value": "wind_nbm"
+        },
+        "hide": 2,
+        "includeAll": false,
+        "multi": false,
+        "name": "wind_model",
+        "options": [
+          {
+            "text": "wind_nbm",
+            "value": "wind_nbm",
+            "selected": true
+          }
+        ],
+        "query": "wind_nbm",
+        "type": "custom",
+        "label": "Wind Model"
+      },
+      {
+        "current": {
+          "text": "tide_blend",
+          "value": "tide_blend"
+        },
+        "hide": 2,
+        "includeAll": false,
+        "multi": false,
+        "name": "tide_model",
+        "options": [
+          {
+            "text": "tide_blend",
+            "value": "tide_blend",
+            "selected": true
+          }
+        ],
+        "query": "tide_blend",
+        "type": "custom",
+        "label": "Tide Model"
+      },
+      {
+        "current": {
+          "text": "tide_astro",
+          "value": "tide_astro"
+        },
+        "hide": 2,
+        "includeAll": false,
+        "multi": false,
+        "name": "tide_fallback_model",
+        "options": [
+          {
+            "text": "tide_astro",
+            "value": "tide_astro",
+            "selected": true
+          }
+        ],
+        "query": "tide_astro",
+        "type": "custom",
+        "label": "Tide Fallback Model"
+      },
+      {
+        "current": {
+          "text": "gfs_wave",
+          "value": "gfs_wave"
+        },
+        "hide": 2,
+        "includeAll": false,
+        "multi": false,
+        "name": "sea_state_model",
+        "options": [
+          {
+            "text": "gfs_wave",
+            "value": "gfs_wave",
+            "selected": true
+          }
+        ],
+        "query": "gfs_wave",
+        "type": "custom",
+        "label": "Sea State Model"
+      },
+      {
+        "datasource": {
+          "type": "postgres",
+          "uid": "supabase-postgres"
+        },
+        "definition": "SELECT\n  l.locid AS __value,\n  l.locname\n    || ' | '\n    || to_char(trunc(abs(l.latitude)), 'FM00') || '\u00b0 '\n    || to_char((abs(l.latitude) - trunc(abs(l.latitude))) * 60, 'FM00.0000')\n    || '\u2032 ' || CASE WHEN l.latitude >= 0 THEN 'N' ELSE 'S' END\n    || ', '\n    || to_char(trunc(abs(l.longitude)), 'FM00') || '\u00b0 '\n    || to_char((abs(l.longitude) - trunc(abs(l.longitude))) * 60, 'FM00.0000')\n    || '\u2032 ' || CASE WHEN l.longitude >= 0 THEN 'E' ELSE 'W' END\n    AS __text\nFROM public.forecast_locations l\nWHERE l.group_id = 'grp_portEverglades'\n  AND l.latitude IS NOT NULL\n  AND l.longitude IS NOT NULL\nORDER BY l.locname",
+        "hide": 0,
+        "includeAll": false,
+        "multi": false,
+        "name": "location",
+        "options": [],
+        "query": "SELECT\n  l.locid AS __value,\n  l.locname\n    || ' | '\n    || to_char(trunc(abs(l.latitude)), 'FM00') || '\u00b0 '\n    || to_char((abs(l.latitude) - trunc(abs(l.latitude))) * 60, 'FM00.0000')\n    || '\u2032 ' || CASE WHEN l.latitude >= 0 THEN 'N' ELSE 'S' END\n    || ', '\n    || to_char(trunc(abs(l.longitude)), 'FM00') || '\u00b0 '\n    || to_char((abs(l.longitude) - trunc(abs(l.longitude))) * 60, 'FM00.0000')\n    || '\u2032 ' || CASE WHEN l.longitude >= 0 THEN 'E' ELSE 'W' END\n    AS __text\nFROM public.forecast_locations l\nWHERE l.group_id = 'grp_portEverglades'\n  AND l.latitude IS NOT NULL\n  AND l.longitude IS NOT NULL\nORDER BY l.locname",
+        "refresh": 2,
+        "regex": "",
+        "sort": 0,
+        "type": "query",
+        "label": "Location",
+        "current": {
+          "text": "Port Everglades Channel | 26\u00b0 05.5950\u2032 N, 80\u00b0 05.9286\u2032 W",
+          "value": "9990083"
+        }
+      },
+      {
+        "current": {
+          "text": "10",
+          "value": "10"
+        },
+        "hide": 0,
+        "includeAll": false,
+        "multi": false,
+        "name": "height_m",
+        "options": [
+          {
+            "text": "10",
+            "value": "10",
+            "selected": true
+          },
+          {
+            "text": "30",
+            "value": "30",
+            "selected": false
+          }
+        ],
+        "query": "10, 30",
+        "type": "custom",
+        "label": "Wind Height (m)"
+      },
+      {
+        "datasource": {
+          "type": "postgres",
+          "uid": "supabase-postgres"
+        },
+        "definition": "SELECT COALESCE(\n  (SELECT public.fn_vertical_datum_name('grp_portEverglades', l.locid)\n   FROM public.forecast_locations l\n   WHERE l.group_id = 'grp_portEverglades' AND l.locid = '$location'\n   LIMIT 1),\n  (SELECT f.datum\n   FROM public.forecast_data f\n   WHERE f.group_id = 'grp_portEverglades'\n     AND f.locid = '$location'\n     AND f.tidemean IS NOT NULL\n     AND f.datum IS NOT NULL\n   ORDER BY f.timestamp DESC\n   LIMIT 1)\n)",
+        "hide": 2,
+        "includeAll": false,
+        "multi": false,
+        "name": "datum",
+        "options": [],
+        "query": "SELECT COALESCE(\n  (SELECT public.fn_vertical_datum_name('grp_portEverglades', l.locid)\n   FROM public.forecast_locations l\n   WHERE l.group_id = 'grp_portEverglades' AND l.locid = '$location'\n   LIMIT 1),\n  (SELECT f.datum\n   FROM public.forecast_data f\n   WHERE f.group_id = 'grp_portEverglades'\n     AND f.locid = '$location'\n     AND f.tidemean IS NOT NULL\n     AND f.datum IS NOT NULL\n   ORDER BY f.timestamp DESC\n   LIMIT 1)\n)",
+        "refresh": 1,
+        "regex": "",
+        "sort": 0,
+        "type": "query",
+        "label": "Datum",
+        "current": {
+          "text": "MLLW",
+          "value": "MLLW"
+        }
+      }
+    ]
+  },
+  "time": {
+    "from": "now",
+    "to": "now+7d"
+  },
+  "timepicker": {},
+  "timezone": "America/New_York",
+  "title": "Port Everglades Forecasts \u2014 Wind, Tide & Sea State Forecast",
+  "uid": "wind_tide_seastate-grp_porteverglades",
+  "version": 1,
+  "weekStart": ""
+}

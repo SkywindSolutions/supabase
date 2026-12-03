@@ -32,6 +32,8 @@ LOG_LEVEL              Logging verbosity               (default: INFO)
 
 from __future__ import annotations
 
+import hmac
+import html as _html
 import json
 import logging
 import os
@@ -49,6 +51,9 @@ from zoneinfo import ZoneInfo
 import psycopg
 from flask import Flask, Response, jsonify, request, send_from_directory
 
+import mailer
+import alert_engine
+
 # ---------------------------------------------------------------------------
 # Configuration
 # ---------------------------------------------------------------------------
@@ -65,6 +70,9 @@ TWILIO_AUTH_TOKEN = os.environ.get("TWILIO_AUTH_TOKEN", "")
 TWILIO_FROM_NUMBER = os.environ.get("TWILIO_FROM_NUMBER", "")
 
 CHECK_INTERVAL_SECONDS = int(os.environ.get("CHECK_INTERVAL_SECONDS", "300"))
+# Email rule engine cadence. Independent of the SMS threshold checker: rules are
+# evaluated on their own schedule so a slow SMS query cannot delay email alerts.
+ALERT_RULE_INTERVAL_SECONDS = int(os.environ.get("ALERT_RULE_INTERVAL_SECONDS", "300"))
 LOG_LEVEL = os.environ.get("LOG_LEVEL", "INFO").upper()
 
 # Per-group default tide model.  Single source of truth:
@@ -348,10 +356,310 @@ def _is_admin(user: dict) -> bool:
     return user.get("isGrafanaAdmin", False) or role in ("admin", "editor")
 
 
+# ---------------------------------------------------------------------------
+# Email alert rules — operator UI
+#
+# Gated to these Grafana logins only (the customer-facing rollout comes later).
+# Both are allowed to see every group's rules, so the list/detail endpoints do
+# NOT filter by group for them. Add a login here to grant the same access.
+# ---------------------------------------------------------------------------
+ALERT_UI_ADMINS = {"admin", "matt"}
+
+
+def _is_alert_ui_admin(user: dict) -> bool:
+    return (user.get("login") or "").strip().lower() in ALERT_UI_ADMINS
+
+
+def _require_alert_ui_admin() -> dict[str, Any] | tuple[Response, int]:
+    user = authenticate_grafana_request()
+    if user is None:
+        return _error("Authentication required", 401)
+    if not _is_alert_ui_admin(user):
+        return _error("Not authorized", 403)
+    return user
+
+
+def _validate_rule_payload(data: dict, *, partial: bool = False) -> tuple[dict, str | None]:
+    """Validate and normalise a rule payload. Returns (clean, error)."""
+    clean: dict[str, Any] = {}
+
+    def has(key: str) -> bool:
+        return key in data
+
+    if has("group_id"):
+        active_groups = {r["group_id"] for r in db_execute(
+            "SELECT group_id FROM customer_groups")}
+        if data["group_id"] not in active_groups:
+            return {}, f"unknown group_id {data['group_id']!r}"
+        clean["group_id"] = data["group_id"]
+    elif not partial:
+        return {}, "group_id is required"
+
+    if has("label"):
+        label = (data["label"] or "").strip()
+        if not 3 <= len(label) <= 200:
+            return {}, "label must be 3-200 characters"
+        clean["label"] = label
+    elif not partial:
+        return {}, "label is required"
+
+    if has("email"):
+        email = (data["email"] or "").strip()
+        if not mailer.ADDRESS_RE.match(email):
+            return {}, "email must be a valid address"
+        clean["email"] = email
+    elif not partial:
+        return {}, "email is required"
+
+    if has("metric"):
+        metric = (data["metric"] or "").strip()
+        if metric not in alert_engine.ALLOWED_METRICS:
+            allowed = ", ".join(sorted(alert_engine.ALLOWED_METRICS))
+            return {}, f"metric must be one of: {allowed}"
+        clean["metric"] = metric
+        # Reason: product is derived, never trusted from the client, so a rule
+        # can never pair (product=tide, metric=probvis15).
+        clean["product"] = alert_engine.ALLOWED_METRICS[metric][0]
+    elif not partial:
+        return {}, "metric is required"
+
+    if has("comparator"):
+        if data["comparator"] not in ("above", "below"):
+            return {}, "comparator must be 'above' or 'below'"
+        clean["comparator"] = data["comparator"]
+    elif not partial:
+        return {}, "comparator is required"
+
+    if has("threshold_value"):
+        try:
+            threshold = float(data["threshold_value"])
+        except (TypeError, ValueError):
+            return {}, "threshold_value must be a number"
+        metric = clean.get("metric") or data.get("metric")
+        if metric in alert_engine.PROBABILITY_METRICS and not 0 <= threshold <= 1:
+            return {}, "probability thresholds are fractions: 0.5 means 50%"
+        if threshold < -1000 or threshold > 1000:
+            return {}, "threshold_value is out of range"
+        clean["threshold_value"] = threshold
+    elif not partial:
+        return {}, "threshold_value is required"
+
+    if has("lead_window_hours"):
+        try:
+            window = int(data["lead_window_hours"])
+        except (TypeError, ValueError):
+            return {}, "lead_window_hours must be an integer"
+        if not 1 <= window <= 168:
+            return {}, "lead_window_hours must be between 1 and 168"
+        clean["lead_window_hours"] = window
+    elif not partial:
+        return {}, "lead_window_hours is required"
+
+    if has("cooldown_minutes"):
+        try:
+            cooldown = int(data["cooldown_minutes"])
+        except (TypeError, ValueError):
+            return {}, "cooldown_minutes must be an integer"
+        if not 0 <= cooldown <= 10080:
+            return {}, "cooldown_minutes must be between 0 and 10080"
+        clean["cooldown_minutes"] = cooldown
+
+    for key, max_len in (("timezone", 64), ("model", 64), ("locid", 64)):
+        if has(key) and data[key] not in (None, ""):
+            value = str(data[key]).strip()
+            if len(value) > max_len:
+                return {}, f"{key} is too long"
+            clean[key] = value
+
+    if has("enabled"):
+        clean["enabled"] = bool(data["enabled"])
+
+    return clean, None
+
+
+@app.route("/api/alerts/rules/options", methods=["GET"])
+def rule_options():
+    """Data the rule form needs: groups, and the metrics it may choose."""
+    user = _require_alert_ui_admin()
+    if isinstance(user, tuple):
+        return user
+
+    groups = db_execute(
+        "SELECT group_id, display_name FROM customer_groups ORDER BY display_name")
+    metrics = [
+        {"metric": metric, "product": product, "label": label}
+        for metric, (product, label) in sorted(alert_engine.ALLOWED_METRICS.items())
+    ]
+    # Reason: surfaced so the UI can show which model will actually be evaluated
+    # instead of implying the form controls it.
+    defaults = {}
+    for g in groups:
+        defaults[g["group_id"]] = {
+            product: alert_engine.resolve_model(g["group_id"], product, None)
+            for product in ("visibility", "tide", "wind")
+        }
+    return jsonify({"groups": groups, "metrics": metrics, "defaults": defaults})
+
+
+@app.route("/api/alerts/rules", methods=["GET"])
+def list_rules():
+    """All rules across all groups (operator view)."""
+    user = _require_alert_ui_admin()
+    if isinstance(user, tuple):
+        return user
+
+    rows = db_execute("""
+        SELECT r.id, r.group_id, r.label, r.product, r.model, r.locid, r.metric,
+               r.comparator, r.threshold_value, r.lead_window_hours,
+               r.cooldown_minutes, r.timezone, r.enabled, r.created_at, r.updated_at,
+               c.email, c.display_name AS contact_name,
+               g.display_name AS group_name,
+               COALESCE((SELECT count(*) FROM alert_state s
+                         WHERE s.rule_id = r.id AND s.state = 'firing'), 0) AS firing_count,
+               (SELECT max(s.last_notified_at) FROM alert_state s
+                WHERE s.rule_id = r.id) AS last_notified_at
+        FROM alert_rules r
+        JOIN alert_contacts c ON c.id = r.contact_id
+        LEFT JOIN customer_groups g ON g.group_id = r.group_id
+        ORDER BY r.group_id, r.id
+    """)
+    for row in rows:
+        for key in ("created_at", "updated_at", "last_notified_at"):
+            if isinstance(row.get(key), datetime):
+                row[key] = row[key].isoformat()
+        row["threshold_value"] = float(row["threshold_value"])
+    return jsonify(rows)
+
+
+@app.route("/api/alerts/rules", methods=["POST"])
+def create_rule():
+    """Create a rule. Creates/reactivates the recipient contact as needed."""
+    user = _require_alert_ui_admin()
+    if isinstance(user, tuple):
+        return user
+
+    data = request.get_json(silent=True) or {}
+    clean, err = _validate_rule_payload(data)
+    if err:
+        return _error(err)
+
+    contact = db_execute("""
+        INSERT INTO alert_contacts (group_id, email, is_active)
+        VALUES (%s, %s, TRUE)
+        ON CONFLICT (group_id, lower(email)) DO UPDATE
+            SET is_active = TRUE, updated_at = NOW()
+        RETURNING id
+    """, (clean["group_id"], clean["email"]))
+    contact_id = contact[0]["id"]
+
+    created = db_execute("""
+        INSERT INTO alert_rules (
+            group_id, label, contact_id, product, model, locid, metric,
+            comparator, threshold_value, lead_window_hours, cooldown_minutes,
+            timezone, enabled)
+        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, TRUE)
+        ON CONFLICT (group_id, label) DO NOTHING
+        RETURNING id
+    """, (clean["group_id"], clean["label"], contact_id, clean["product"],
+          clean.get("model"), clean.get("locid"), clean["metric"],
+          clean["comparator"], clean["threshold_value"],
+          clean["lead_window_hours"], clean.get("cooldown_minutes", 360),
+          clean.get("timezone", "America/New_York")))
+    if not created:
+        return _error(f"a rule named {clean['label']!r} already exists for that group", 409)
+
+    log.info("Rule %s created by %s: %s", created[0]["id"], user.get("login"), clean["label"])
+    return jsonify({"id": created[0]["id"], "message": "Rule created"}), 201
+
+
+@app.route("/api/alerts/rules/<int:rule_id>", methods=["PUT"])
+def update_rule(rule_id: int):
+    """Update a rule (enable/disable, threshold, window, recipient, label)."""
+    user = _require_alert_ui_admin()
+    if isinstance(user, tuple):
+        return user
+
+    existing = db_execute("SELECT * FROM alert_rules WHERE id = %s", (rule_id,))
+    if not existing:
+        return _error("Rule not found", 404)
+
+    data = request.get_json(silent=True) or {}
+    clean, err = _validate_rule_payload(data, partial=True)
+    if err:
+        return _error(err)
+
+    sets: list[str] = []
+    params: list[Any] = []
+    for column in ("label", "metric", "product", "comparator", "threshold_value",
+                   "lead_window_hours", "cooldown_minutes", "timezone", "model",
+                   "locid", "enabled"):
+        if column in clean:
+            sets.append(f"{column} = %s")
+            params.append(clean[column])
+
+    if "email" in clean:
+        contact = db_execute("""
+            INSERT INTO alert_contacts (group_id, email, is_active)
+            VALUES (%s, %s, TRUE)
+            ON CONFLICT (group_id, lower(email)) DO UPDATE
+                SET is_active = TRUE, updated_at = NOW()
+            RETURNING id
+        """, (existing[0]["group_id"], clean["email"]))
+        sets.append("contact_id = %s")
+        params.append(contact[0]["id"])
+
+    if not sets:
+        return _error("No fields to update")
+
+    sets.append("updated_at = NOW()")
+    params.append(rule_id)
+    try:
+        db_mutate(f"UPDATE alert_rules SET {', '.join(sets)} WHERE id = %s", tuple(params))
+    except Exception as exc:  # noqa: BLE001 - unique label collision
+        log.warning("Rule %s update failed: %s", rule_id, exc)
+        return _error("Update failed (a rule with that name may already exist)", 409)
+
+    log.info("Rule %s updated by %s", rule_id, user.get("login"))
+    return jsonify({"message": "Rule updated"})
+
+
+@app.route("/api/alerts/rules/<int:rule_id>", methods=["DELETE"])
+def delete_rule(rule_id: int):
+    """Delete a rule and its state (cascade)."""
+    user = _require_alert_ui_admin()
+    if isinstance(user, tuple):
+        return user
+
+    count = db_mutate("DELETE FROM alert_rules WHERE id = %s", (rule_id,))
+    if not count:
+        return _error("Rule not found", 404)
+    log.info("Rule %s deleted by %s", rule_id, user.get("login"))
+    return jsonify({"message": "Rule deleted"})
+
+
 @app.route("/api/alerts/health", methods=["GET"])
 def health():
-    """Health check endpoint."""
-    return jsonify({"status": "ok"})
+    """Health check endpoint.
+
+    Reports the mail configuration so an operator can tell *which* transport is
+    live without reading container env. Deliberately exposes no secrets — only
+    whether each credential is present and which address mail would come from.
+    """
+    try:
+        mail_status = {
+            "transport": mailer.transport(),
+            "from_address": mailer.from_address() or None,
+            "reply_to": mailer.reply_to_address() or None,
+            "credentials_present": bool(
+                os.environ.get("SENDGRID_API_KEY")
+                or (os.environ.get("ALERT_SMTP_USER")
+                    and os.environ.get("ALERT_SMTP_PASSWORD"))
+            ),
+        }
+    except Exception as exc:  # noqa: BLE001 - health must never 500
+        mail_status = {"error": str(exc)}
+
+    return jsonify({"status": "ok", "mail": mail_status})
 
 
 @app.route("/api/alerts/subscriptions", methods=["GET"])
@@ -1053,6 +1361,214 @@ def alert_checker_loop() -> None:
         time.sleep(CHECK_INTERVAL_SECONDS)
 
 
+def rule_engine_loop() -> None:
+    """Background loop for the email rule engine (alert_rules table).
+
+    Kept separate from the SMS checker so a slow threshold query can never delay
+    an email alert, and so either can be disabled independently.
+    """
+    log.info("Rule engine started (interval=%ds)", ALERT_RULE_INTERVAL_SECONDS)
+    while True:
+        try:
+            summary = alert_engine.run_cycle()
+            if summary.get("notified") or summary.get("errors"):
+                log.info("Rule cycle: %s", summary)
+        except Exception as exc:  # noqa: BLE001 - the loop must survive
+            log.error("Unhandled error in rule engine: %s", exc)
+        time.sleep(ALERT_RULE_INTERVAL_SECONDS)
+
+
+# ---------------------------------------------------------------------------
+# Grafana -> email relay
+# ---------------------------------------------------------------------------
+# Grafana's built-in `email` contact point cannot deliver from this host:
+# outbound SMTP (25/465/587) is blocked by the cloud provider, so
+# GF_SMTP_ENABLED is off.  Grafana therefore *posts* its notifications here and
+# this service relays them through `mailer` (SendGrid over HTTPS/443, the only
+# transport that actually leaves this machine).
+#
+# Caddy exposes /api/alerts/* publicly, so this route is guarded by a shared
+# token and FAILS CLOSED: if GRAFANA_WEBHOOK_TOKEN is unset, nothing is accepted.
+
+GRAFANA_WEBHOOK_TOKEN = os.environ.get("GRAFANA_WEBHOOK_TOKEN", "").strip()
+# Comma-separated operator mailbox(es). Empty disables the relay.
+OPS_ALERT_EMAIL_TO = os.environ.get("OPS_ALERT_EMAIL_TO", "")
+# Reason: the endpoint is internet-facing; bound the work a caller can force.
+MAX_WEBHOOK_BODY_BYTES = 512 * 1024
+# Labels that are routing bookkeeping rather than information for the reader.
+_WEBHOOK_SKIP_LABELS = {"team"}
+
+
+def _ops_recipients() -> list[str]:
+    """Parse OPS_ALERT_EMAIL_TO into a list of addresses."""
+    return [addr.strip() for addr in OPS_ALERT_EMAIL_TO.split(",") if addr.strip()]
+
+
+def _webhook_token_ok() -> bool:
+    """Validate the shared secret in constant time.
+
+    Accepts ``Authorization: Bearer <token>`` (what Grafana sends) or a
+    ``?token=`` query parameter for manual curl testing.  An unset token on the
+    server side rejects every request, so a misconfigured deployment cannot
+    silently become an open relay.
+    """
+    if not GRAFANA_WEBHOOK_TOKEN:
+        return False
+    supplied = request.headers.get("Authorization", "").strip()
+    if supplied.lower().startswith("bearer "):
+        supplied = supplied[7:].strip()
+    else:
+        supplied = request.args.get("token", "")
+    return hmac.compare_digest(supplied, GRAFANA_WEBHOOK_TOKEN)
+
+
+def _format_alert_detail(alert: dict) -> tuple[str, dict]:
+    """Return the readable body text plus the labels worth showing for one alert."""
+    annotations = alert.get("annotations") or {}
+    labels = alert.get("labels") or {}
+    summary = (annotations.get("summary") or labels.get("alertname")
+               or "Alert")
+    lines = [summary]
+    if annotations.get("description"):
+        lines.append(annotations["description"])
+    shown = {k: v for k, v in sorted(labels.items())
+             if k not in _WEBHOOK_SKIP_LABELS}
+    if shown:
+        lines.append("Labels: " + ", ".join(f"{k}={v}" for k, v in shown.items()))
+    values = alert.get("values") or {}
+    if values:
+        lines.append("Values: " + ", ".join(f"{k}={v}" for k, v in values.items()))
+    return "\n".join(lines), shown
+
+
+def _format_notification(payload: dict) -> tuple[str, str, str]:
+    """Render a Grafana notification payload as ``(subject, text, html)``.
+
+    One email per notification group (not per alert), so a rule that fires for
+    twenty locations produces a single digest rather than twenty emails.
+    """
+    alerts = payload.get("alerts") or []
+    firing = [a for a in alerts if str(a.get("status", "")).lower() == "firing"]
+    resolved = [a for a in alerts if str(a.get("status", "")).lower() == "resolved"]
+    state = str(payload.get("status") or ("firing" if firing else "resolved")).upper()
+
+    names = {str((a.get("labels") or {}).get("alertname")) for a in alerts}
+    names.discard("None")
+    rule_names = sorted(names)
+    if len(rule_names) == 1:
+        subject = f"[Skywind] {state}: {rule_names[0]}"
+        if len(firing) > 1:
+            subject += f" ({len(firing)} locations)"
+    else:
+        subject = f"[Skywind] {state}: {len(firing)} alert(s)"
+
+    external_url = (payload.get("externalURL") or "").rstrip("/")
+    counts = f"{len(firing)} firing, {len(resolved)} resolved"
+
+    text_parts = [
+        "Skywind operations alert",
+        "",
+        f"Status: {state}",
+        f"Detail: {counts}",
+    ]
+    if payload.get("title"):
+        text_parts.append(f"Group: {payload['title']}")
+    if external_url:
+        text_parts.append(f"Grafana: {external_url}")
+
+    rows = []
+    for index, alert in enumerate(alerts, start=1):
+        detail, shown = _format_alert_detail(alert)
+        status = str(alert.get("status", "")).lower() or "unknown"
+        text_parts += ["", f"{index}. [{status.upper()}]", detail]
+        if alert.get("startsAt"):
+            text_parts.append(f"Since: {alert['startsAt']}")
+        link = alert.get("dashboardURL") or alert.get("panelURL") or ""
+        if link:
+            text_parts.append(f"Dashboard: {link}")
+        rows.append({
+            "status": status,
+            "summary": (alert.get("annotations") or {}).get("summary")
+                       or (alert.get("labels") or {}).get("alertname") or "Alert",
+            "description": (alert.get("annotations") or {}).get("description", ""),
+            "labels": ", ".join(f"{k}={v}" for k, v in (alert.get("labels") or {}).items()
+                                 if k not in _WEBHOOK_SKIP_LABELS),
+            "values": ", ".join(f"{k}={v}" for k, v in (alert.get("values") or {}).items()),
+            "since": alert.get("startsAt", ""),
+            "link": link,
+        })
+
+    reply_to = mailer.reply_to_address()
+    footer = ("\n--\nSkywind Solutions - automated operations alert."
+              + (f"\nReplies go to {reply_to}." if reply_to else ""))
+
+    html_rows = "".join(
+        "<tr>"
+        f"<td style='padding:6px 10px;border-bottom:1px solid #eee;'>{_html.escape(r['status']).upper()}</td>"
+        f"<td style='padding:6px 10px;border-bottom:1px solid #eee;'>"
+        f"<strong>{_html.escape(r['summary'])}</strong>"
+        + (f"<br><span style='color:#555'>{_html.escape(r['description'])}</span>" if r["description"] else "")
+        + (f"<br><span style='color:#777;font-size:12px'>{_html.escape(r['labels'])}</span>" if r["labels"] else "")
+        + (f"<br><span style='color:#777;font-size:12px'>Values: {_html.escape(r['values'])}</span>" if r["values"] else "")
+        + (f"<br><span style='color:#777;font-size:12px'>Since: {_html.escape(r['since'])}</span>" if r["since"] else "")
+        + (f"<br><a href='{_html.escape(r['link'])}'>Open dashboard</a>" if r["link"] else "")
+        + "</td></tr>"
+        for r in rows
+    )
+    html_body = (
+        f"<h2 style='margin:0 0 4px'>Skywind operations alert</h2>"
+        f"<p style='margin:0 0 12px;color:#555'><strong>{_html.escape(state)}</strong>"
+        f" &middot; {_html.escape(counts)}"
+        + (f" &middot; <a href='{_html.escape(external_url)}'>Grafana</a>" if external_url else "")
+        + "</p>"
+        "<table style='border-collapse:collapse;font-family:sans-serif;font-size:14px'>"
+        f"{html_rows}</table>"
+        + (f"<p style='color:#777;font-size:12px;margin-top:16px'>Replies go to {_html.escape(reply_to)}.</p>" if reply_to else "")
+    )
+    return subject, "\n".join(text_parts) + footer, html_body
+
+
+@app.route("/api/alerts/grafana-webhook", methods=["POST"])
+def grafana_webhook():
+    """Receive a Grafana notification and relay it as one SendGrid email."""
+    if not _webhook_token_ok():
+        log.warning("Rejected Grafana webhook: bad or missing token (client=%s)",
+                    request.headers.get("X-Forwarded-For", request.remote_addr))
+        return _error("Unauthorized", 401)
+
+    length = request.content_length or 0
+    if length > MAX_WEBHOOK_BODY_BYTES:
+        return _error("Payload too large", 413)
+
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict) or not payload.get("alerts"):
+        log.warning("Grafana webhook with unusable payload: %.200r",
+                    request.get_data(as_text=True)[:200])
+        return _error("Expected a Grafana notification payload", 400)
+
+    recipients = _ops_recipients()
+    if not recipients:
+        log.error("OPS_ALERT_EMAIL_TO is empty - cannot relay notification")
+        return _error("No recipients configured", 500)
+
+    subject, text_body, html_body = _format_notification(payload)
+    ok, detail = mailer.deliver(
+        recipients, subject, text_body, html_body,
+        categories=["server-alert"],
+    )
+    if not ok:
+        # Non-2xx makes Grafana retry and show the failure in its UI, which is
+        # what we want: a silently dropped operations alert is worse than a
+        # duplicate one.
+        log.error("Grafana webhook relay FAILED for %r: %s", subject, detail)
+        return _error(f"Relay failed: {detail}", 502)
+
+    log.info("Grafana webhook relayed %r (%d alert(s)) to %d recipient(s)",
+             subject, len(payload["alerts"]), len(recipients))
+    return jsonify({"message": "relayed", "alerts": len(payload["alerts"]),
+                    "recipients": len(recipients)})
+
+
 # ---------------------------------------------------------------------------
 # Entrypoint
 # ---------------------------------------------------------------------------
@@ -1067,6 +1583,9 @@ def start_background_checker():
         checker = threading.Thread(target=alert_checker_loop, daemon=True)
         checker.start()
         log.info("Background alert checker thread started.")
+        rules = threading.Thread(target=rule_engine_loop, daemon=True)
+        rules.start()
+        log.info("Background rule engine thread started.")
 
 
 @app.before_request

@@ -735,7 +735,7 @@
           "editorMode": "code",
           "format": "time_series",
           "rawQuery": true,
-          "rawSql": "SELECT\n  timestamp AS \"time\",\n  MAX(obsvis) AS obsvis\nFROM forecast_data\nWHERE\n  obsvis IS NOT NULL\n  AND locname = '$location'\n  AND group_id = '$group'\n  AND timestamp >= $__timeFrom()::timestamptz - INTERVAL '7 days'\n  AND timestamp <= $__timeTo()::timestamptz\nGROUP BY timestamp\nORDER BY timestamp",
+          "rawSql": "SELECT\n  timestamp AS \"time\",\n  LEAST(MAX(obsvis), 5.4) AS obsvis\nFROM forecast_data\nWHERE\n  obsvis IS NOT NULL\n  AND locname = '$location'\n  AND group_id = '$group'\n  AND timestamp >= $__timeFrom()::timestamptz - INTERVAL '7 days'\n  AND timestamp <= $__timeTo()::timestamptz\nGROUP BY timestamp\nORDER BY timestamp",
           "refId": "C"
         }
       ],

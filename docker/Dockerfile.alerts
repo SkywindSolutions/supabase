@@ -6,6 +6,9 @@ COPY scripts/requirements-alerts.txt requirements.txt
 RUN pip install --no-cache-dir -r requirements.txt
 
 COPY scripts/alert_service.py alert_service.py
+COPY scripts/mailer.py mailer.py
+COPY scripts/alert_engine.py alert_engine.py
+COPY scripts/default_models.json default_models.json
 
 EXPOSE 8090
 

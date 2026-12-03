@@ -1452,6 +1452,369 @@
         }
       })();
 
+      // --- Forecast email alerts (operator UI) ---
+      // Visible only to the 'admin' and 'matt' logins, who may see and edit
+      // rules for every customer group. Backend enforces the same allow-list in
+      // alert_service.py (ALERT_UI_ADMINS); this gate only controls visibility.
+      (function() {
+        var user = window.grafanaBootData && window.grafanaBootData.user;
+        if (!user || !user.isSignedIn) return;
+        var allowed = ['admin', 'matt'];
+        if (allowed.indexOf((user.login || '').toLowerCase()) === -1) return;
+
+        var esc = function(s) {
+          return String(s === null || s === undefined ? '' : s)
+            .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+        };
+        var inputStyle = 'width:100%;padding:7px 9px;border:1px solid rgba(255,255,255,0.15);'
+          + 'border-radius:4px;background:rgba(255,255,255,0.06);color:#ddd;'
+          + 'font-size:13px;box-sizing:border-box;';
+        // Reason: a <select> needs an explicit height and line-height or it
+        // collapses to the padding box and the chosen value is invisible; it also
+        // needs a native appearance so the browser draws the caret/arrow. Same
+        // treatment as the SMS modal's modalSelectStyle.
+        var selectStyle = 'width:100%;height:40px;line-height:40px;padding:0 10px;'
+          + 'border:1px solid rgba(255,255,255,0.15);border-radius:4px;'
+          + 'background:rgba(255,255,255,0.06);color:#ddd;font-size:14px;'
+          + 'box-sizing:border-box;outline:none;appearance:auto;-webkit-appearance:menulist;';
+        var labelStyle = 'display:block;font-size:11px;color:rgba(255,255,255,0.55);'
+          + 'margin-bottom:3px;text-transform:uppercase;letter-spacing:0.03em;';
+        var meta = null;
+
+        function conditionText(row) {
+          var m = null, i;
+          for (i = 0; i < (meta ? meta.metrics.length : 0); i++) {
+            if (meta.metrics[i].metric === row.metric) { m = meta.metrics[i]; break; }
+          }
+          var label = m ? m.label : row.metric;
+          var t = Number(row.threshold_value);
+          if (m && (row.metric === 'probvis15' || row.metric === 'probvis1'
+                    || row.metric === 'probvis075' || row.metric === 'probvis05')) {
+            return '≥ ' + Math.round(t * 100) + '% chance of ' + label;
+          }
+          var unit = m && m.product === 'wind' ? ' kt' : (m && m.product === 'tide' ? ' ft' : ' nmi');
+          return label + (row.comparator === 'above' ? ' ≥ ' : ' ≤ ') + t + unit;
+        }
+
+        function statusChip(row) {
+          if (!row.enabled) {
+            return '<span style="color:#8a8a8a;border:1px solid #555;border-radius:10px;'
+              + 'padding:1px 7px;font-size:11px">disabled</span>';
+          }
+          if (Number(row.firing_count) > 0) {
+            return '<span style="color:#ff9f43;border:1px solid #ff9f43;border-radius:10px;'
+              + 'padding:1px 7px;font-size:11px">at risk (' + row.firing_count + ')</span>';
+          }
+          return '<span style="color:#73bf69;border:1px solid #3d6b39;border-radius:10px;'
+            + 'padding:1px 7px;font-size:11px">watching</span>';
+        }
+
+        function closeModal() {
+          var m = document.getElementById('skywind-rules-modal');
+          if (m) m.remove();
+        }
+
+        function renderRules(rules, listEl, statusEl) {
+          if (!rules.length) {
+            listEl.innerHTML = '<div style="font-size:12px;color:rgba(255,255,255,0.45);'
+              + 'padding:12px 0">No alert rules configured yet.</div>';
+            return;
+          }
+          var html = '<table style="width:100%;border-collapse:collapse;font-size:12px">'
+            + '<thead><tr>'
+            + '<th style="text-align:left;padding:6px 6px;color:rgba(255,255,255,0.5);'
+            + 'border-bottom:1px solid rgba(255,255,255,0.12);font-weight:500">Group</th>'
+            + '<th style="text-align:left;padding:6px 6px;color:rgba(255,255,255,0.5);'
+            + 'border-bottom:1px solid rgba(255,255,255,0.12);font-weight:500">Rule</th>'
+            + '<th style="text-align:left;padding:6px 6px;color:rgba(255,255,255,0.5);'
+            + 'border-bottom:1px solid rgba(255,255,255,0.12);font-weight:500">Condition</th>'
+            + '<th style="text-align:left;padding:6px 6px;color:rgba(255,255,255,0.5);'
+            + 'border-bottom:1px solid rgba(255,255,255,0.12);font-weight:500">Window</th>'
+            + '<th style="text-align:left;padding:6px 6px;color:rgba(255,255,255,0.5);'
+            + 'border-bottom:1px solid rgba(255,255,255,0.12);font-weight:500">Recipient</th>'
+            + '<th style="text-align:left;padding:6px 6px;color:rgba(255,255,255,0.5);'
+            + 'border-bottom:1px solid rgba(255,255,255,0.12);font-weight:500">Status</th>'
+            + '<th style="text-align:right;padding:6px 6px;border-bottom:1px solid rgba(255,255,255,0.12)"></th>'
+            + '</tr></thead><tbody>';
+          rules.forEach(function(r) {
+            html += '<tr>'
+              + '<td style="padding:6px;border-bottom:1px solid rgba(255,255,255,0.05)">'
+              + esc(r.group_name || r.group_id) + '</td>'
+              + '<td style="padding:6px;border-bottom:1px solid rgba(255,255,255,0.05)">'
+              + esc(r.label) + '</td>'
+              + '<td style="padding:6px;border-bottom:1px solid rgba(255,255,255,0.05)">'
+              + esc(conditionText(r)) + '</td>'
+              + '<td style="padding:6px;border-bottom:1px solid rgba(255,255,255,0.05)">'
+              + esc(r.lead_window_hours) + 'h</td>'
+              + '<td style="padding:6px;border-bottom:1px solid rgba(255,255,255,0.05)">'
+              + esc(r.email) + '</td>'
+              + '<td style="padding:6px;border-bottom:1px solid rgba(255,255,255,0.05)">'
+              + statusChip(r) + '</td>'
+              + '<td style="padding:6px;border-bottom:1px solid rgba(255,255,255,0.05);'
+              + 'text-align:right;white-space:nowrap">'
+              + '<button data-act="toggle" data-id="' + r.id + '" data-en="' + (r.enabled ? '1' : '0')
+              + '" style="background:none;border:1px solid rgba(255,255,255,0.18);color:#ccc;'
+              + 'border-radius:4px;padding:2px 8px;font-size:11px;cursor:pointer;margin-right:4px">'
+              + (r.enabled ? 'Disable' : 'Enable') + '</button>'
+              + '<button data-act="delete" data-id="' + r.id + '" style="background:none;'
+              + 'border:1px solid rgba(255,86,48,0.5);color:#ff7043;border-radius:4px;'
+              + 'padding:2px 8px;font-size:11px;cursor:pointer">Delete</button>'
+              + '</td></tr>';
+          });
+          html += '</tbody></table>';
+          listEl.innerHTML = html;
+
+          listEl.querySelectorAll('button[data-act]').forEach(function(btn) {
+            btn.addEventListener('click', function() {
+              var id = btn.getAttribute('data-id');
+              if (btn.getAttribute('data-act') === 'delete') {
+                if (!window.confirm('Delete this alert rule? This cannot be undone.')) return;
+                fetch('/api/alerts/rules/' + id, { method: 'DELETE', credentials: 'include' })
+                  .then(function(res) {
+                    if (!res.ok) throw new Error('HTTP ' + res.status);
+                    statusEl.textContent = 'Rule deleted.';
+                    statusEl.style.color = '#73bf69';
+                    loadRules();
+                  })
+                  .catch(function(err) {
+                    statusEl.textContent = 'Delete failed: ' + err.message;
+                    statusEl.style.color = '#ff5705';
+                  });
+              } else {
+                var enable = btn.getAttribute('data-en') !== '1';
+                fetch('/api/alerts/rules/' + id, {
+                  method: 'PUT', credentials: 'include',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ enabled: enable })
+                })
+                  .then(function(res) {
+                    if (!res.ok) throw new Error('HTTP ' + res.status);
+                    statusEl.textContent = enable ? 'Rule enabled.' : 'Rule disabled.';
+                    statusEl.style.color = '#73bf69';
+                    loadRules();
+                  })
+                  .catch(function(err) {
+                    statusEl.textContent = 'Update failed: ' + err.message;
+                    statusEl.style.color = '#ff5705';
+                  });
+              }
+            });
+          });
+        }
+
+        function loadRules() {
+          var listEl = document.getElementById('skywind-rules-list');
+          var statusEl = document.getElementById('skywind-rules-status');
+          if (!listEl) return;
+          listEl.innerHTML = '<div style="font-size:12px;color:rgba(255,255,255,0.45)">Loading…</div>';
+          fetch('/api/alerts/rules', { credentials: 'include' })
+            .then(function(res) {
+              if (res.status === 401 || res.status === 403) {
+                throw new Error('not authorized (HTTP ' + res.status + ')');
+              }
+              return res.json();
+            })
+            .then(function(rules) { renderRules(rules, listEl, statusEl); })
+            .catch(function(err) {
+              listEl.innerHTML = '';
+              statusEl.textContent = 'Could not load rules: ' + err.message;
+              statusEl.style.color = '#ff5705';
+            });
+        }
+
+        function buildForm(statusEl) {
+          var wrap = document.createElement('div');
+          wrap.style.cssText = 'border:1px solid rgba(255,255,255,0.1);border-radius:6px;'
+            + 'padding:14px;margin-top:18px;';
+          wrap.innerHTML =
+            '<div style="font-size:13px;font-weight:600;color:#ccc;margin-bottom:10px">New alert</div>'
+            + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">'
+            + '  <div><label style="' + labelStyle + '">Group</label><select id="sw-r-group" style="' + selectStyle + '"></select></div>'
+            + '  <div><label style="' + labelStyle + '">What to watch</label><select id="sw-r-metric" style="' + selectStyle + '"></select></div>'
+            + '  <div><label style="' + labelStyle + '">Trigger when</label><select id="sw-r-comparator" style="' + selectStyle + '">'
+            + '    <option value="above">at or above</option><option value="below">at or below</option></select></div>'
+            + '  <div><label style="' + labelStyle + '">Threshold <span id="sw-r-unit" style="text-transform:none"></span></label>'
+            + '    <input id="sw-r-threshold" type="number" step="any" style="' + inputStyle + '" placeholder="0.5"></div>'
+            + '  <div><label style="' + labelStyle + '">Look ahead (hours)</label>'
+            + '    <input id="sw-r-window" type="number" min="1" max="168" value="6" style="' + inputStyle + '"></div>'
+            + '  <div><label style="' + labelStyle + '">Minimum gap between alerts (hours)</label>'
+            + '    <input id="sw-r-cooldown" type="number" min="0" value="6" style="' + inputStyle + '"></div>'
+            + '  <div><label style="' + labelStyle + '">Send to</label>'
+            + '    <input id="sw-r-email" type="email" style="' + inputStyle + '" placeholder="someone@example.com"></div>'
+            + '  <div><label style="' + labelStyle + '">Rule name</label>'
+            + '    <input id="sw-r-label" style="' + inputStyle + '" placeholder="Charleston low visibility — 6-hour heads-up"></div>'
+            + '</div>'
+            + '<div style="display:flex;justify-content:flex-end;margin-top:12px">'
+            + '  <button id="sw-r-submit" style="background:#3274d9;border:none;color:#fff;'
+            + 'border-radius:4px;padding:7px 18px;font-size:13px;cursor:pointer">Create alert</button>'
+            + '</div>';
+          return wrap;
+        }
+
+        function wireForm(wrap, statusEl) {
+          var groupSel = wrap.querySelector('#sw-r-group');
+          var metricSel = wrap.querySelector('#sw-r-metric');
+          var unitEl = wrap.querySelector('#sw-r-unit');
+          var thresholdEl = wrap.querySelector('#sw-r-threshold');
+
+          (meta.groups || []).forEach(function(g) {
+            var o = document.createElement('option');
+            o.value = g.group_id;
+            o.textContent = g.display_name || g.group_id;
+            // Reason: without an explicit colour the popup renders dark-on-dark
+            // in Grafana's dark theme and the list looks empty.
+            o.style.cssText = 'background:#1a1f29;color:#ddd;';
+            groupSel.appendChild(o);
+          });
+          (meta.metrics || []).forEach(function(m) {
+            var o = document.createElement('option');
+            o.value = m.metric;
+            o.textContent = m.label + ' (' + m.product + ')';
+            o.style.cssText = 'background:#1a1f29;color:#ddd;';
+            metricSel.appendChild(o);
+          });
+          metricSel.value = 'probvis15';
+
+          // Reason: Grafana's dark theme styles <option> dark-on-dark in some
+          // browsers; re-applying on focus makes the open list readable.
+          [groupSel, metricSel, wrap.querySelector('#sw-r-comparator')].forEach(function(sel) {
+            if (!sel) return;
+            sel.addEventListener('focus', function() {
+              var opts = sel.querySelectorAll('option');
+              for (var i = 0; i < opts.length; i++) {
+                opts[i].style.cssText = 'background:#1a1f29;color:#ddd;';
+              }
+            });
+          });
+
+          function syncUnit() {
+            var metric = metricSel.value;
+            if (metric.indexOf('probvis') === 0) {
+              unitEl.textContent = '(fraction: 0.5 = 50%)';
+              thresholdEl.placeholder = '0.5';
+            } else if (metric === 'windspdmean') {
+              unitEl.textContent = '(knots)';
+              thresholdEl.placeholder = '25';
+            } else if (metric === 'tidemean') {
+              unitEl.textContent = '(feet)';
+              thresholdEl.placeholder = '3.0';
+            } else {
+              unitEl.textContent = '(nautical miles)';
+              thresholdEl.placeholder = '1.5';
+            }
+          }
+          metricSel.addEventListener('change', syncUnit);
+          syncUnit();
+
+          wrap.querySelector('#sw-r-submit').addEventListener('click', function() {
+            var payload = {
+              group_id: groupSel.value,
+              metric: metricSel.value,
+              comparator: wrap.querySelector('#sw-r-comparator').value,
+              threshold_value: parseFloat(thresholdEl.value),
+              lead_window_hours: parseInt(wrap.querySelector('#sw-r-window').value, 10),
+              cooldown_minutes: Math.round(parseFloat(wrap.querySelector('#sw-r-cooldown').value) * 60),
+              email: wrap.querySelector('#sw-r-email').value.trim(),
+              label: wrap.querySelector('#sw-r-label').value.trim()
+            };
+            statusEl.textContent = '';
+            fetch('/api/alerts/rules', {
+              method: 'POST', credentials: 'include',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(payload)
+            })
+              .then(function(res) {
+                return res.json().then(function(body) { return { ok: res.ok, status: res.status, body: body }; });
+              })
+              .then(function(r) {
+                if (!r.ok) throw new Error(r.body && r.body.error ? r.body.error : ('HTTP ' + r.status));
+                statusEl.textContent = 'Alert created.';
+                statusEl.style.color = '#73bf69';
+                wrap.querySelector('#sw-r-email').value = '';
+                wrap.querySelector('#sw-r-label').value = '';
+                wrap.querySelector('#sw-r-threshold').value = '';
+                loadRules();
+              })
+              .catch(function(err) {
+                statusEl.textContent = 'Could not create alert: ' + err.message;
+                statusEl.style.color = '#ff5705';
+              });
+          });
+        }
+
+        function showModal() {
+          if (document.getElementById('skywind-rules-modal')) return;
+
+          var overlay = document.createElement('div');
+          overlay.id = 'skywind-rules-modal';
+          overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.6);'
+            + 'display:flex;align-items:center;justify-content:center;z-index:10002;';
+
+          var dialog = document.createElement('div');
+          dialog.style.cssText = 'background:#1a1f29;border:1px solid rgba(255,255,255,0.12);'
+            + 'border-radius:8px;padding:22px;width:900px;max-width:94vw;max-height:88vh;'
+            + 'overflow-y:auto;font-family:sans-serif;color:#ddd;';
+
+          dialog.innerHTML =
+            '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">'
+            + '  <h3 style="margin:0;font-size:16px;font-weight:600;color:#eee">Forecast email alerts</h3>'
+            + '  <button id="sw-r-close" style="background:none;border:none;color:#999;'
+            + 'font-size:20px;cursor:pointer;line-height:1">&times;</button></div>'
+            + '<div style="font-size:12px;color:rgba(255,255,255,0.45);margin-bottom:12px">'
+            + 'All customer groups. Alerts are evaluated every few minutes; email is sent once when a'
+            + ' condition first becomes true, then not again until it clears.</div>'
+            + '<div id="skywind-rules-status" style="font-size:12px;min-height:16px;margin-bottom:8px"></div>'
+            + '<div id="skywind-rules-list"></div>';
+
+          overlay.appendChild(dialog);
+          document.body.appendChild(overlay);
+
+          var statusEl = dialog.querySelector('#skywind-rules-status');
+          var form = buildForm(statusEl);
+          dialog.appendChild(form);
+          dialog.querySelector('#sw-r-close').addEventListener('click', closeModal);
+          overlay.addEventListener('click', function(e) { if (e.target === overlay) closeModal(); });
+
+          var boot = function() {
+            wireForm(form, statusEl);
+            loadRules();
+          };
+          if (meta) { boot(); return; }
+          fetch('/api/alerts/rules/options', { credentials: 'include' })
+            .then(function(res) {
+              if (!res.ok) throw new Error('HTTP ' + res.status);
+              return res.json();
+            })
+            .then(function(data) { meta = data; boot(); })
+            .catch(function(err) {
+              statusEl.textContent = 'Could not load form options: ' + err.message;
+              statusEl.style.color = '#ff5705';
+            });
+        }
+
+        function injectButton() {
+          if (document.getElementById('skywind-rules-btn')) return;
+          var btn = document.createElement('button');
+          btn.id = 'skywind-rules-btn';
+          btn.textContent = '\u{1F4E7} Forecast Alerts';
+          btn.style.cssText = 'position:fixed;bottom:100px;right:16px;z-index:9999;'
+            + 'font-family:sans-serif;font-size:13px;padding:8px 16px;'
+            + 'background:#2f5d3a;color:#fff;border:none;border-radius:6px;'
+            + 'cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,0.3);';
+          btn.addEventListener('mouseenter', function() { btn.style.background = '#3a7247'; });
+          btn.addEventListener('mouseleave', function() { btn.style.background = '#2f5d3a'; });
+          btn.addEventListener('click', function(e) { e.stopPropagation(); showModal(); });
+          document.body.appendChild(btn);
+        }
+
+        if (document.readyState === 'loading') {
+          document.addEventListener('DOMContentLoaded', injectButton);
+        } else {
+          injectButton();
+        }
+      })();
+
       // Set theme to match system only on startup.
       // Do not react to changes in system theme after startup.
       if (window.grafanaBootData.user.theme === "system") {

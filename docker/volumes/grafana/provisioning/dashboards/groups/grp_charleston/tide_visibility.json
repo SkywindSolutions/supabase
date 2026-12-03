@@ -15,7 +15,7 @@
       }
     ]
   },
-  "description": "Tide and visibility forecast data for Charleston Forecasts (Charleston Harbor, Charleston Harbor Offshore, Cooper River). Tide heights are relative to MLLW. Customer-facing dashboard; no observation data.",
+  "description": "Tide, visibility and sea-state forecast data for Charleston Forecasts at Cooper River | North Charleston Terminal | 32\u00b0 53.9268\u2032 N, 79\u00b0 57.6199\u2032 W; Charleston Harbor | Ravenel Bridge | 32\u00b0 48.0318\u2032 N, 79\u00b0 54.9948\u2032 W; Charleston Harbor Offshore | Racon Buoy | 32\u00b0 35.3848\u2032 N, 79\u00b0 32.4917\u2032 W. Tide heights are relative to MLLW; wave height is shown in feet. Customer-facing dashboard; no observation data.",
   "editable": false,
   "fiscalYearStartMonth": 0,
   "graphTooltip": 1,
@@ -44,7 +44,7 @@
           "showLineNumbers": false,
           "showMiniMap": false
         },
-        "content": "<div style=\"padding:2px 6px;\"><div style=\"font-size:30px;font-weight:700;line-height:1.25;color:#3274D9;\">Charleston, South Carolina</div><div style=\"font-size:15px;margin-top:4px;color:rgba(128,128,128,0.95);\">${location:raw} forecast point &middot; ${location_coords:raw}</div></div>",
+        "content": "<div style=\"padding:2px 6px;\"><div style=\"font-size:30px;font-weight:700;line-height:1.25;color:#3274D9;\">Charleston, South Carolina</div><div style=\"font-size:15px;margin-top:4px;color:rgba(128,128,128,0.95);\">${location:raw}</div></div>",
         "mode": "html"
       },
       "title": "",
@@ -77,7 +77,7 @@
       },
       "gridPos": {
         "h": 3,
-        "w": 8,
+        "w": 4,
         "x": 0,
         "y": 4
       },
@@ -112,7 +112,7 @@
           "refId": "A"
         }
       ],
-      "title": "Current Time",
+      "title": "Time",
       "type": "stat"
     },
     {
@@ -159,8 +159,8 @@
       },
       "gridPos": {
         "h": 3,
-        "w": 8,
-        "x": 8,
+        "w": 4,
+        "x": 4,
         "y": 4
       },
       "id": 13,
@@ -190,11 +190,11 @@
           "editorMode": "code",
           "format": "table",
           "rawQuery": true,
-          "rawSql": "WITH latest_run AS (\n  SELECT s.startdt AS max_startdt FROM (\n    SELECT DISTINCT startdt\n    FROM forecast_data\n    WHERE startdt <= $__timeFrom()\n      AND group_id = 'grp_charleston'\n      AND model = '$tide_model'\n      AND tidemean IS NOT NULL\n    ORDER BY startdt DESC\n    LIMIT 24\n  ) s\n  WHERE (\n    SELECT MAX(forecastdtutc) FROM forecast_data\n    WHERE group_id = 'grp_charleston'\n      AND model = '$tide_model'\n      AND startdt = s.startdt\n      AND tidemean IS NOT NULL\n  ) >= $__timeTo()\n  AND (\n    SELECT MIN(forecastdtutc) FROM forecast_data\n    WHERE group_id = 'grp_charleston'\n      AND model = '$tide_model'\n      AND startdt = s.startdt\n      AND tidemean IS NOT NULL\n  ) <= s.startdt + INTERVAL '24 hours'\n  ORDER BY s.startdt DESC\n  LIMIT 1\n), before_pt AS (\n  SELECT timestamp, tidemean_display\n  FROM public.v_forecast_data_display\n  WHERE tidemean_display IS NOT NULL\n    AND locname = '$location'\n    AND group_id = 'grp_charleston'\n    AND model = '$tide_model'\n    AND startdt = (SELECT max_startdt FROM latest_run)\n    AND timestamp <= NOW()::TIMESTAMPTZ\n  ORDER BY timestamp DESC\n  LIMIT 1\n), after_pt AS (\n  SELECT timestamp, tidemean_display\n  FROM public.v_forecast_data_display\n  WHERE tidemean_display IS NOT NULL\n    AND locname = '$location'\n    AND group_id = 'grp_charleston'\n    AND model = '$tide_model'\n    AND startdt = (SELECT max_startdt FROM latest_run)\n    AND timestamp > NOW()::TIMESTAMPTZ\n  ORDER BY timestamp ASC\n  LIMIT 1\n)\nSELECT\n  CASE\n    WHEN b.timestamp IS NOT NULL AND a.timestamp IS NOT NULL\n      THEN b.tidemean_display + (a.tidemean_display - b.tidemean_display)\n        * EXTRACT(EPOCH FROM (NOW()::TIMESTAMPTZ - b.timestamp))\n        / NULLIF(EXTRACT(EPOCH FROM (a.timestamp - b.timestamp)), 0)\n    ELSE COALESCE(b.tidemean_display, a.tidemean_display)\n  END AS tidemean_display\nFROM (SELECT 1) _\nLEFT JOIN before_pt b ON true\nLEFT JOIN after_pt a ON true",
+          "rawSql": "WITH latest_run AS (\n  SELECT s.startdt\n  FROM (\n    SELECT DISTINCT startdt\n    FROM public.forecast_data\n    WHERE startdt <= $__timeFrom()\n      AND locname = '$location'\n      AND group_id = 'grp_charleston'\n      AND model = '$tide_model'\n      AND tidemean IS NOT NULL\n    ORDER BY startdt DESC\n    LIMIT 24\n  ) s\n  WHERE (\n    SELECT MAX(f.forecastdtutc) FROM public.forecast_data f\n    WHERE f.group_id = 'grp_charleston'\n      AND f.model = '$tide_model'\n      AND f.locname = '$location'\n      AND f.startdt = s.startdt\n      AND f.tidemean IS NOT NULL\n  ) >= $__timeTo()\n  ORDER BY s.startdt DESC\n  LIMIT 1\n),\nbefore_pt AS (\n  SELECT v.timestamp, v.tidemean_display\n  FROM public.v_forecast_data_display v\n  JOIN latest_run r ON v.startdt = r.startdt\n  WHERE v.tidemean_display IS NOT NULL\n    AND v.locname = '$location'\n    AND v.group_id = 'grp_charleston'\n    AND v.model = '$tide_model'\n    AND v.timestamp <= NOW()::TIMESTAMPTZ\n  ORDER BY v.timestamp DESC\n  LIMIT 1\n),\nafter_pt AS (\n  SELECT v.timestamp, v.tidemean_display\n  FROM public.v_forecast_data_display v\n  JOIN latest_run r ON v.startdt = r.startdt\n  WHERE v.tidemean_display IS NOT NULL\n    AND v.locname = '$location'\n    AND v.group_id = 'grp_charleston'\n    AND v.model = '$tide_model'\n    AND v.timestamp > NOW()::TIMESTAMPTZ\n  ORDER BY v.timestamp ASC\n  LIMIT 1\n)\nSELECT\n  CASE\n    WHEN b.timestamp IS NOT NULL AND a.timestamp IS NOT NULL\n      THEN b.tidemean_display + (a.tidemean_display - b.tidemean_display)\n        * EXTRACT(EPOCH FROM (NOW()::TIMESTAMPTZ - b.timestamp))\n        / NULLIF(EXTRACT(EPOCH FROM (a.timestamp - b.timestamp)), 0)\n    ELSE COALESCE(b.tidemean_display, a.tidemean_display)\n  END AS tidemean_display\nFROM (SELECT 1) _\nLEFT JOIN before_pt b ON true\nLEFT JOIN after_pt a ON true",
           "refId": "A"
         }
       ],
-      "title": "Current Tide",
+      "title": "Tide",
       "type": "stat"
     },
     {
@@ -231,8 +231,8 @@
       },
       "gridPos": {
         "h": 3,
-        "w": 8,
-        "x": 16,
+        "w": 4,
+        "x": 8,
         "y": 4
       },
       "id": 20,
@@ -266,7 +266,213 @@
           "refId": "A"
         }
       ],
-      "title": "Current Visibility",
+      "title": "Visibility",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "postgres",
+        "uid": "supabase-postgres"
+      },
+      "description": "Most recent significant wave height at-or-before now for the selected location.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 3
+              },
+              {
+                "color": "red",
+                "value": 6
+              }
+            ]
+          },
+          "unit": "lengthft",
+          "decimals": 1
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 3,
+        "w": 4,
+        "x": 12,
+        "y": 4
+      },
+      "id": 30,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value",
+        "text": {
+          "valueSize": 28
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "supabase-postgres"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT\n  htsgw_display AS \"htsgw_display\"\nFROM public.v_forecast_data_display\nWHERE\n  htsgw IS NOT NULL\n  AND locname = '$location'\n  AND group_id = 'grp_charleston'\n  AND model = 'gfs_wave'\n  AND timestamp <= NOW()::TIMESTAMPTZ\nORDER BY timestamp DESC, startdt DESC NULLS LAST\nLIMIT 1",
+          "refId": "A"
+        }
+      ],
+      "title": "Wave Height",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "postgres",
+        "uid": "supabase-postgres"
+      },
+      "description": "Most recent primary wave period at-or-before now for the selected location.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "s",
+          "decimals": 1
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 3,
+        "w": 4,
+        "x": 16,
+        "y": 4
+      },
+      "id": 31,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value",
+        "text": {
+          "valueSize": 28
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "supabase-postgres"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT\n  perpw_display AS \"perpw\"\nFROM public.v_forecast_data_display\nWHERE\n  perpw IS NOT NULL\n  AND locname = '$location'\n  AND group_id = 'grp_charleston'\n  AND model = 'gfs_wave'\n  AND timestamp <= NOW()::TIMESTAMPTZ\nORDER BY timestamp DESC, startdt DESC NULLS LAST\nLIMIT 1",
+          "refId": "A"
+        }
+      ],
+      "title": "Wave Period",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "postgres",
+        "uid": "supabase-postgres"
+      },
+      "description": "Most recent primary wave direction at-or-before now for the selected location.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "degree",
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 3,
+        "w": 4,
+        "x": 20,
+        "y": 4
+      },
+      "id": 32,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value",
+        "text": {
+          "valueSize": 28
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "supabase-postgres"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT\n  MOD(MOD(dirpw_display::numeric, 360) + 360, 360) AS \"dirpw\"\nFROM public.v_forecast_data_display\nWHERE\n  dirpw IS NOT NULL\n  AND locname = '$location'\n  AND group_id = 'grp_charleston'\n  AND model = 'gfs_wave'\n  AND timestamp <= NOW()::TIMESTAMPTZ\nORDER BY timestamp DESC, startdt DESC NULLS LAST\nLIMIT 1",
+          "refId": "A"
+        }
+      ],
+      "title": "Wave Direction",
       "type": "stat"
     },
     {
@@ -489,7 +695,7 @@
           "refId": "A"
         }
       ],
-      "title": "Visibility Forecast",
+      "title": "Visibility Forecast \u2014 ${location:raw}",
       "type": "timeseries",
       "timeFrom": "+24h",
       "timeShift": null,
@@ -603,7 +809,7 @@
           "refId": "A"
         }
       ],
-      "title": "Probability of Reduced Visibility",
+      "title": "Probability of Reduced Visibility \u2014 ${location:raw}",
       "type": "timeseries",
       "timeFrom": "+24h",
       "timeShift": null,
@@ -720,7 +926,7 @@
           "editorMode": "code",
           "format": "table",
           "rawQuery": true,
-          "rawSql": "SELECT DISTINCT ON (locname)\n  locname AS \"Location\",\n  timestamp AS \"Last Updated\",\n  vismean AS \"Predicted Visibility\"\nFROM forecast_data\nWHERE\n  vismean IS NOT NULL\n  AND group_id = 'grp_charleston'\n  AND model = '$visibility_model'\n  AND timestamp <= NOW()::TIMESTAMPTZ\nORDER BY locname, timestamp DESC",
+          "rawSql": "SELECT\n  l.locname AS \"Location\",\n  f.timestamp AS \"Last Updated\",\n  f.vismean AS \"Predicted Visibility\"\nFROM public.forecast_locations l\nCROSS JOIN LATERAL (\n  SELECT x.timestamp, x.vismean\n  FROM public.forecast_data x\n  WHERE x.group_id = 'grp_charleston'\n    AND x.model = '$visibility_model'\n    AND x.locname = l.locname\n    AND x.vismean IS NOT NULL\n    AND x.timestamp <= NOW()::TIMESTAMPTZ\n  ORDER BY x.timestamp DESC\n  LIMIT 1\n) f\nWHERE l.group_id = 'grp_charleston'\nORDER BY l.locname",
           "refId": "A"
         }
       ],
@@ -734,6 +940,405 @@
         "w": 24,
         "x": 0,
         "y": 33
+      },
+      "id": 902,
+      "panels": [],
+      "title": "Sea State Forecast (Next 24 Hours)",
+      "type": "row"
+    },
+    {
+      "datasource": {
+        "type": "postgres",
+        "uid": "supabase-postgres"
+      },
+      "description": "GFS Wave sea-state forecast over the next 24 hours: significant wave height (ft, left axis), primary wave period (s, right axis), and primary wave direction (compass + degrees in the tooltip) at each forecast hour.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "Wave Height (ft)",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "auto",
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "lengthft"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "htsgw_ft"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Wave Height (ft)"
+              },
+              {
+                "id": "unit",
+                "value": "lengthft"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "left"
+              },
+              {
+                "id": "custom.axisLabel",
+                "value": "Wave Height (ft)"
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "solid"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "perpw"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Wave Period (s)"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "unit",
+                "value": "s"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "right"
+              },
+              {
+                "id": "custom.axisLabel",
+                "value": "Wave Period (s)"
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "dash": [
+                    6,
+                    6
+                  ],
+                  "fill": "dash"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "dirpw_compass"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Wave Direction (compass)"
+              },
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "max",
+                "value": 360
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "hidden"
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 0
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              },
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": true,
+                  "tooltip": false,
+                  "viz": false
+                }
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 0,
+                      "to": 25,
+                      "result": {
+                        "text": "N"
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 25,
+                      "to": 75,
+                      "result": {
+                        "text": "NE"
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 75,
+                      "to": 125,
+                      "result": {
+                        "text": "E"
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 125,
+                      "to": 175,
+                      "result": {
+                        "text": "SE"
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 175,
+                      "to": 225,
+                      "result": {
+                        "text": "S"
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 225,
+                      "to": 275,
+                      "result": {
+                        "text": "SW"
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 275,
+                      "to": 325,
+                      "result": {
+                        "text": "W"
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 325,
+                      "to": 360,
+                      "result": {
+                        "text": "NW"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "dirpw_deg"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Wave Direction (\u00b0)"
+              },
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "max",
+                "value": 360
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "hidden"
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 0
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              },
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": true,
+                  "tooltip": false,
+                  "viz": false
+                }
+              },
+              {
+                "id": "unit",
+                "value": "degree"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 11,
+        "w": 24,
+        "x": 0,
+        "y": 34
+      },
+      "id": 104,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "supabase-postgres"
+          },
+          "editorMode": "code",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "WITH r1 AS (\n  SELECT MAX(startdt) AS startdt\n  FROM public.forecast_data\n  WHERE group_id = 'grp_charleston'\n    AND model = 'gfs_wave'\n    AND locname = '$location'\n    AND startdt <= $__timeFrom()\n),\nr2 AS (\n  SELECT MAX(startdt) AS startdt\n  FROM public.forecast_data\n  WHERE group_id = 'grp_charleston'\n    AND model = 'gfs_wave'\n    AND locname = '$location'\n    AND startdt <= $__timeFrom()\n    AND startdt < (SELECT startdt FROM r1)\n),\nr3 AS (\n  SELECT MAX(startdt) AS startdt\n  FROM public.forecast_data\n  WHERE group_id = 'grp_charleston'\n    AND model = 'gfs_wave'\n    AND locname = '$location'\n    AND startdt <= $__timeFrom()\n    AND startdt < (SELECT startdt FROM r2)\n),\ncandidates AS (\n  SELECT startdt FROM r1\n  UNION ALL SELECT startdt FROM r2\n  UNION ALL SELECT startdt FROM r3\n),\ncovering AS (\n  SELECT c.startdt\n  FROM candidates c\n  WHERE (\n    SELECT MAX(f.forecastdtutc)\n    FROM public.forecast_data f\n    WHERE f.group_id = 'grp_charleston'\n      AND f.model = 'gfs_wave'\n      AND f.locname = '$location'\n      AND f.startdt = c.startdt\n      AND f.htsgw IS NOT NULL\n  ) >= $__timeTo()\n  ORDER BY c.startdt DESC\n  LIMIT 1\n),\nselected_run AS (\n  SELECT COALESCE(\n    (SELECT startdt FROM covering),\n    (SELECT startdt FROM r1)\n  ) AS startdt\n)\nSELECT\n  v.forecastdtutc AS \"time\",\n  ROUND(v.htsgw_display::numeric, 2) AS \"htsgw_ft\",\n  ROUND(v.perpw_display::numeric, 1) AS \"perpw\",\n  MOD(MOD(v.dirpw_display::numeric, 360) + 360, 360) AS \"dirpw_compass\",\n  MOD(MOD(v.dirpw_display::numeric, 360) + 360, 360) AS \"dirpw_deg\"\nFROM public.v_forecast_data_display v\nJOIN selected_run r ON v.startdt = r.startdt\nWHERE\n  v.locname = '$location'\n  AND v.group_id = 'grp_charleston'\n  AND v.model = 'gfs_wave'\n  AND v.forecastdtutc >= $__timeFrom()\n  AND v.forecastdtutc < $__timeTo()\n  AND (v.htsgw IS NOT NULL OR v.perpw IS NOT NULL OR v.dirpw IS NOT NULL)\nORDER BY 1",
+          "refId": "A"
+        }
+      ],
+      "timeFrom": "+24h",
+      "timeShift": null,
+      "hideTimeOverride": false,
+      "title": "Sea State Forecast (Next 24 Hours) \u2014 ${location:raw}",
+      "type": "timeseries"
+    },
+    {
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 45
       },
       "id": 900,
       "panels": [],
@@ -934,7 +1539,7 @@
         "h": 11,
         "w": 24,
         "x": 0,
-        "y": 34
+        "y": 46
       },
       "id": 10,
       "options": {
@@ -958,11 +1563,11 @@
           "editorMode": "code",
           "format": "time_series",
           "rawQuery": true,
-          "rawSql": "SELECT\n  forecastdtutc AS \"time\",\n  tidemean_display,\n  tideub_display,\n  tidelb_display\nFROM public.v_forecast_data_display\nWHERE\n  tidemean_display IS NOT NULL\n  AND locname = '$location'\n  AND group_id = 'grp_charleston'\n  AND model = '$tide_model'\n  AND startdt = (\n    SELECT s.startdt FROM (\n      SELECT DISTINCT startdt\n      FROM forecast_data\n      WHERE startdt <= $__timeFrom()\n        AND locname = '$location'\n        AND group_id = 'grp_charleston'\n        AND model = '$tide_model'\n        AND tidemean IS NOT NULL\n      ORDER BY startdt DESC\n      LIMIT 24\n    ) s\n    WHERE (\n      SELECT MAX(forecastdtutc) FROM forecast_data\n      WHERE group_id = 'grp_charleston'\n        AND model = '$tide_model'\n        AND locname = '$location'\n        AND startdt = s.startdt\n        AND tidemean IS NOT NULL\n    ) >= $__timeTo()\n    ORDER BY s.startdt DESC\n    LIMIT 1\n  )\nORDER BY 1",
+          "rawSql": "SELECT\n  v.forecastdtutc AS \"time\",\n  v.tidemean_display,\n  v.tideub_display,\n  v.tidelb_display\nFROM public.v_forecast_data_display v\nJOIN (\n    SELECT s.startdt FROM (\n      SELECT DISTINCT startdt\n      FROM public.forecast_data\n      WHERE startdt <= $__timeFrom()\n        AND locname = '$location'\n        AND group_id = 'grp_charleston'\n        AND model = '$tide_model'\n        AND tidemean IS NOT NULL\n      ORDER BY startdt DESC\n      LIMIT 24\n    ) s\n    WHERE (\n      SELECT MAX(f.forecastdtutc)\n      FROM public.forecast_data f\n      WHERE f.group_id = 'grp_charleston'\n        AND f.model = '$tide_model'\n        AND f.locname = '$location'\n        AND f.startdt = s.startdt\n        AND f.tidemean IS NOT NULL\n    ) >= $__timeTo()\n    ORDER BY s.startdt DESC\n    LIMIT 1\n  ) r ON v.startdt = r.startdt\nWHERE\n  v.tidemean_display IS NOT NULL\n  AND v.locname = '$location'\n  AND v.group_id = 'grp_charleston'\n  AND v.model = '$tide_model'\n  AND $__timeFilter(v.forecastdtutc)\nORDER BY 1",
           "refId": "A"
         }
       ],
-      "title": "Tide Forecast",
+      "title": "Tide Forecast \u2014 ${location:raw}",
       "type": "timeseries",
       "timeFrom": "+7d",
       "timeShift": null,
@@ -1065,7 +1670,7 @@
         "h": 8,
         "w": 24,
         "x": 0,
-        "y": 45
+        "y": 57
       },
       "id": 11,
       "options": {
@@ -1089,7 +1694,7 @@
           "editorMode": "code",
           "format": "table",
           "rawQuery": true,
-          "rawSql": "WITH latest_run AS (\n  SELECT startdt AS startdt\n  FROM public.forecast_data\n  WHERE startdt <= NOW()::TIMESTAMPTZ\n    AND group_id = 'grp_charleston'\n    AND model = '$tide_model'\n    AND tidemean IS NOT NULL\n  ORDER BY startdt DESC\n  LIMIT 1),\nnearest_points AS (\n  SELECT\n    locname,\n    tide_datum,\n    timestamp,\n    tidemean_display,\n    LEAD(timestamp) OVER (PARTITION BY locname ORDER BY timestamp) AS next_timestamp,\n    LEAD(tidemean_display) OVER (PARTITION BY locname ORDER BY timestamp) AS next_tidemean\n  FROM public.v_forecast_data_display\n  WHERE\n    tidemean_display IS NOT NULL\n    AND group_id = 'grp_charleston'\n    AND model = '$tide_model'\n    AND startdt = (SELECT startdt FROM latest_run)\n),\ninterpolated AS (\n  SELECT\n    locname AS \"Location\",\n    NOW()::TIMESTAMPTZ AS \"Current Time\",\n    CASE\n      WHEN next_timestamp IS NULL THEN tidemean_display\n      WHEN NOW()::TIMESTAMPTZ >= next_timestamp THEN next_tidemean\n      ELSE tidemean_display + (next_tidemean - tidemean_display)\n        * EXTRACT(EPOCH FROM (NOW()::TIMESTAMPTZ - timestamp))\n        / NULLIF(EXTRACT(EPOCH FROM (next_timestamp - timestamp)), 0)\n    END AS \"Predicted Value\",\n    tide_datum AS \"Datum\",\n    ROW_NUMBER() OVER (PARTITION BY locname ORDER BY timestamp DESC) AS row_num\n  FROM nearest_points\n  WHERE timestamp <= NOW()::TIMESTAMPTZ\n)\nSELECT\n  \"Location\",\n  \"Current Time\",\n  \"Predicted Value\",\n  \"Datum\"\nFROM interpolated\nWHERE row_num = 1\nORDER BY \"Location\"",
+          "rawSql": "WITH latest_run AS (\n  SELECT MIN(startdt) AS startdt\n  FROM (\n    SELECT l.locname,\n           (SELECT MAX(f.startdt)\n            FROM public.forecast_data f\n            WHERE f.group_id = 'grp_charleston'\n              AND f.model = '$tide_model'\n              AND f.locname = l.locname\n              AND f.tidemean IS NOT NULL\n              AND f.startdt <= NOW()::TIMESTAMPTZ) AS startdt\n    FROM public.forecast_locations l\n    WHERE l.group_id = 'grp_charleston'\n  ) per_location\n),\nbefore_ids AS (\n  SELECT l.locname, p.id\n  FROM public.forecast_locations l\n  CROSS JOIN LATERAL (\n    SELECT f.id\n    FROM public.forecast_data f\n    JOIN latest_run r ON f.startdt = r.startdt\n    WHERE f.group_id = 'grp_charleston'\n      AND f.model = '$tide_model'\n      AND f.locname = l.locname\n      AND f.tidemean IS NOT NULL\n      AND f.timestamp <= NOW()::TIMESTAMPTZ\n    ORDER BY f.timestamp DESC\n    LIMIT 1\n  ) p\n  WHERE l.group_id = 'grp_charleston'\n),\nafter_ids AS (\n  SELECT l.locname, p.id\n  FROM public.forecast_locations l\n  CROSS JOIN LATERAL (\n    SELECT f.id\n    FROM public.forecast_data f\n    JOIN latest_run r ON f.startdt = r.startdt\n    WHERE f.group_id = 'grp_charleston'\n      AND f.model = '$tide_model'\n      AND f.locname = l.locname\n      AND f.tidemean IS NOT NULL\n      AND f.timestamp > NOW()::TIMESTAMPTZ\n    ORDER BY f.timestamp ASC\n    LIMIT 1\n  ) p\n  WHERE l.group_id = 'grp_charleston'\n),\nbefore_pt AS (\n  SELECT v.locname, v.timestamp, v.tidemean_display, v.tide_datum\n  FROM public.v_forecast_data_display v\n  JOIN before_ids i ON i.id = v.id\n),\nafter_pt AS (\n  SELECT v.locname, v.timestamp, v.tidemean_display\n  FROM public.v_forecast_data_display v\n  JOIN after_ids i ON i.id = v.id\n)\nSELECT\n  b.locname AS \"Location\",\n  NOW()::TIMESTAMPTZ AS \"Current Time\",\n  CASE\n    WHEN a.timestamp IS NOT NULL\n      THEN b.tidemean_display + (a.tidemean_display - b.tidemean_display)\n        * EXTRACT(EPOCH FROM (NOW()::TIMESTAMPTZ - b.timestamp))\n        / NULLIF(EXTRACT(EPOCH FROM (a.timestamp - b.timestamp)), 0)\n    ELSE b.tidemean_display\n  END AS \"Predicted Value\",\n  b.tide_datum AS \"Datum\"\nFROM before_pt b\nLEFT JOIN after_pt a ON a.locname = b.locname\nORDER BY 1",
           "refId": "A"
         }
       ],
@@ -1181,7 +1786,7 @@
         "h": 9,
         "w": 24,
         "x": 0,
-        "y": 53
+        "y": 65
       },
       "id": 12,
       "options": {
@@ -1205,11 +1810,11 @@
           "editorMode": "code",
           "format": "table",
           "rawQuery": true,
-          "rawSql": "SELECT\n  forecastdtutc AS \"Date (${__timezone})\",\n  tidemean_display AS \"Predicted Value\",\n  tideub_display AS \"Tide Upper Bound\",\n  tidelb_display AS \"Tide Lower Bound\"\nFROM public.v_forecast_data_display\nWHERE\n  tidemean_display IS NOT NULL\n  AND locname = '$location'\n  AND group_id = 'grp_charleston'\n  AND model = '$tide_model'\n  AND startdt = (\n    SELECT s.startdt FROM (\n      SELECT DISTINCT startdt\n      FROM forecast_data\n      WHERE startdt <= $__timeFrom()\n        AND locname = '$location'\n        AND group_id = 'grp_charleston'\n        AND model = '$tide_model'\n        AND tidemean IS NOT NULL\n      ORDER BY startdt DESC\n      LIMIT 24\n    ) s\n    WHERE (\n      SELECT MAX(forecastdtutc) FROM forecast_data\n      WHERE group_id = 'grp_charleston'\n        AND model = '$tide_model'\n        AND locname = '$location'\n        AND startdt = s.startdt\n        AND tidemean IS NOT NULL\n    ) >= $__timeTo()\n    AND (\n      SELECT MIN(forecastdtutc) FROM forecast_data\n      WHERE group_id = 'grp_charleston'\n        AND model = '$tide_model'\n        AND locname = '$location'\n        AND startdt = s.startdt\n        AND tidemean IS NOT NULL\n    ) <= s.startdt + INTERVAL '24 hours'\n    ORDER BY s.startdt DESC\n    LIMIT 1\n  )\n  AND $__timeFilter(forecastdtutc)\nORDER BY 1",
+          "rawSql": "SELECT\n  v.forecastdtutc AS \"Date (${__timezone})\",\n  v.tidemean_display AS \"Predicted Value\",\n  v.tideub_display AS \"Tide Upper Bound\",\n  v.tidelb_display AS \"Tide Lower Bound\"\nFROM public.v_forecast_data_display v\nJOIN (\n    SELECT s.startdt FROM (\n      SELECT DISTINCT startdt\n      FROM public.forecast_data\n      WHERE startdt <= $__timeFrom()\n        AND locname = '$location'\n        AND group_id = 'grp_charleston'\n        AND model = '$tide_model'\n        AND tidemean IS NOT NULL\n      ORDER BY startdt DESC\n      LIMIT 24\n    ) s\n    WHERE (\n      SELECT MAX(f.forecastdtutc)\n      FROM public.forecast_data f\n      WHERE f.group_id = 'grp_charleston'\n        AND f.model = '$tide_model'\n        AND f.locname = '$location'\n        AND f.startdt = s.startdt\n        AND f.tidemean IS NOT NULL\n    ) >= $__timeTo()\n    ORDER BY s.startdt DESC\n    LIMIT 1\n  ) r ON v.startdt = r.startdt\nWHERE\n  v.tidemean_display IS NOT NULL\n  AND v.locname = '$location'\n  AND v.group_id = 'grp_charleston'\n  AND v.model = '$tide_model'\n  AND $__timeFilter(v.forecastdtutc)\nORDER BY 1",
           "refId": "A"
         }
       ],
-      "title": "Tide Forecast Data",
+      "title": "Tide Forecast Data \u2014 ${location:raw}",
       "type": "table",
       "timeFrom": "+7d",
       "timeShift": null,
@@ -1223,74 +1828,71 @@
     "charleston",
     "tide",
     "visibility",
+    "sea state",
     "combined"
   ],
   "templating": {
     "list": [
       {
-        "datasource": {
-          "type": "postgres",
-          "uid": "supabase-postgres"
+        "current": {
+          "text": "tide_blend",
+          "value": "tide_blend"
         },
-        "definition": "WITH RECURSIVE __loose AS (\n  SELECT (SELECT MIN(f.model) FROM forecast_data f WHERE tidemean IS NOT NULL AND f.group_id = 'grp_charleston') AS v\n  UNION ALL\n  SELECT (SELECT MIN(f.model) FROM forecast_data f WHERE tidemean IS NOT NULL AND f.group_id = 'grp_charleston' AND f.model > __loose.v)\n  FROM __loose WHERE __loose.v IS NOT NULL\n)\nSELECT v AS model FROM __loose WHERE v IS NOT NULL ORDER BY 1",
         "hide": 2,
         "includeAll": false,
         "multi": false,
         "name": "tide_model",
-        "options": [],
-        "query": "WITH RECURSIVE __loose AS (\n  SELECT (SELECT MIN(f.model) FROM forecast_data f WHERE tidemean IS NOT NULL AND f.group_id = 'grp_charleston') AS v\n  UNION ALL\n  SELECT (SELECT MIN(f.model) FROM forecast_data f WHERE tidemean IS NOT NULL AND f.group_id = 'grp_charleston' AND f.model > __loose.v)\n  FROM __loose WHERE __loose.v IS NOT NULL\n)\nSELECT v AS model FROM __loose WHERE v IS NOT NULL ORDER BY 1",
-        "refresh": 2,
-        "regex": "",
-        "sort": 0,
-        "type": "query",
-        "label": "Tide Model",
-        "current": {
-          "text": "tide_blend",
-          "value": "tide_blend"
-        }
+        "options": [
+          {
+            "text": "tide_blend",
+            "value": "tide_blend",
+            "selected": true
+          }
+        ],
+        "query": "tide_blend",
+        "type": "custom",
+        "label": "Tide Model"
       },
       {
-        "datasource": {
-          "type": "postgres",
-          "uid": "supabase-postgres"
+        "current": {
+          "text": "fog_1",
+          "value": "fog_1"
         },
-        "definition": "WITH RECURSIVE __loose AS (\n  SELECT (SELECT MIN(f.model) FROM forecast_data f WHERE vismean IS NOT NULL AND f.group_id = 'grp_charleston') AS v\n  UNION ALL\n  SELECT (SELECT MIN(f.model) FROM forecast_data f WHERE vismean IS NOT NULL AND f.group_id = 'grp_charleston' AND f.model > __loose.v)\n  FROM __loose WHERE __loose.v IS NOT NULL\n)\nSELECT v AS model FROM __loose WHERE v IS NOT NULL ORDER BY 1",
         "hide": 2,
         "includeAll": false,
         "multi": false,
         "name": "visibility_model",
-        "options": [],
-        "query": "WITH RECURSIVE __loose AS (\n  SELECT (SELECT MIN(f.model) FROM forecast_data f WHERE vismean IS NOT NULL AND f.group_id = 'grp_charleston') AS v\n  UNION ALL\n  SELECT (SELECT MIN(f.model) FROM forecast_data f WHERE vismean IS NOT NULL AND f.group_id = 'grp_charleston' AND f.model > __loose.v)\n  FROM __loose WHERE __loose.v IS NOT NULL\n)\nSELECT v AS model FROM __loose WHERE v IS NOT NULL ORDER BY 1",
-        "refresh": 2,
-        "regex": "",
-        "sort": 0,
-        "type": "query",
-        "label": "Visibility Model",
-        "current": {
-          "text": "fog_1",
-          "value": "fog_1"
-        }
+        "options": [
+          {
+            "text": "fog_1",
+            "value": "fog_1",
+            "selected": true
+          }
+        ],
+        "query": "fog_1",
+        "type": "custom",
+        "label": "Visibility Model"
       },
       {
         "datasource": {
           "type": "postgres",
           "uid": "supabase-postgres"
         },
-        "definition": "WITH RECURSIVE __loose AS (\n  SELECT (SELECT MIN(f.locname) FROM forecast_data f WHERE (tidemean IS NOT NULL OR vismean IS NOT NULL) AND f.group_id = 'grp_charleston') AS v\n  UNION ALL\n  SELECT (SELECT MIN(f.locname) FROM forecast_data f WHERE (tidemean IS NOT NULL OR vismean IS NOT NULL) AND f.group_id = 'grp_charleston' AND f.locname > __loose.v)\n  FROM __loose WHERE __loose.v IS NOT NULL\n)\nSELECT v AS locname FROM __loose WHERE v IS NOT NULL ORDER BY 1",
+        "definition": "SELECT locname FROM public.forecast_locations l WHERE l.group_id = 'grp_charleston' AND l.locname IS NOT NULL ORDER BY 1",
         "hide": 0,
         "includeAll": false,
         "multi": false,
         "name": "location",
         "options": [],
-        "query": "WITH RECURSIVE __loose AS (\n  SELECT (SELECT MIN(f.locname) FROM forecast_data f WHERE (tidemean IS NOT NULL OR vismean IS NOT NULL) AND f.group_id = 'grp_charleston') AS v\n  UNION ALL\n  SELECT (SELECT MIN(f.locname) FROM forecast_data f WHERE (tidemean IS NOT NULL OR vismean IS NOT NULL) AND f.group_id = 'grp_charleston' AND f.locname > __loose.v)\n  FROM __loose WHERE __loose.v IS NOT NULL\n)\nSELECT v AS locname FROM __loose WHERE v IS NOT NULL ORDER BY 1",
+        "query": "SELECT locname FROM public.forecast_locations l WHERE l.group_id = 'grp_charleston' AND l.locname IS NOT NULL ORDER BY 1",
         "refresh": 2,
         "regex": "",
         "sort": 0,
         "type": "query",
         "label": "Location",
         "current": {
-          "text": "Charleston Harbor",
-          "value": "Charleston Harbor"
+          "text": "Charleston Harbor | Ravenel Bridge | 32\u00b0 48.0318\u2032 N, 79\u00b0 54.9948\u2032 W",
+          "value": "Charleston Harbor | Ravenel Bridge | 32\u00b0 48.0318\u2032 N, 79\u00b0 54.9948\u2032 W"
         }
       },
       {
@@ -1320,13 +1922,13 @@
           "type": "postgres",
           "uid": "supabase-postgres"
         },
-        "definition": "SELECT DISTINCT\n  COALESCE(\n    NULLIF(l.metadata->'vertical_datum'->>'display_vertical_datum', ''),\n    NULLIF(l.metadata->'vertical_datum'->>'storage_vertical_datum', ''),\n    f.datum\n  ) AS tide_datum\nFROM forecast_data f\nLEFT JOIN public.forecast_locations l\n  ON l.group_id = f.group_id AND l.locid = f.locid\nWHERE f.group_id = 'grp_charleston'\n  AND f.locname = '$location'\n  AND f.datum IS NOT NULL\nLIMIT 1",
+        "definition": "SELECT COALESCE(\n  (SELECT public.fn_vertical_datum_name('grp_charleston', l.locid)\n   FROM public.forecast_locations l\n   WHERE l.group_id = 'grp_charleston' AND l.locname = '$location'\n   LIMIT 1),\n  (SELECT f.datum\n   FROM public.forecast_data f\n   WHERE f.group_id = 'grp_charleston'\n     AND f.locname = '$location'\n     AND f.tidemean IS NOT NULL\n     AND f.datum IS NOT NULL\n     AND f.timestamp >= NOW() - INTERVAL '2 days'\n   ORDER BY f.timestamp DESC\n   LIMIT 1)\n)",
         "hide": 2,
         "includeAll": false,
         "multi": false,
         "name": "datum",
         "options": [],
-        "query": "SELECT DISTINCT\n  COALESCE(\n    NULLIF(l.metadata->'vertical_datum'->>'display_vertical_datum', ''),\n    NULLIF(l.metadata->'vertical_datum'->>'storage_vertical_datum', ''),\n    f.datum\n  ) AS tide_datum\nFROM forecast_data f\nLEFT JOIN public.forecast_locations l\n  ON l.group_id = f.group_id AND l.locid = f.locid\nWHERE f.group_id = 'grp_charleston'\n  AND f.locname = '$location'\n  AND f.datum IS NOT NULL\nLIMIT 1",
+        "query": "SELECT COALESCE(\n  (SELECT public.fn_vertical_datum_name('grp_charleston', l.locid)\n   FROM public.forecast_locations l\n   WHERE l.group_id = 'grp_charleston' AND l.locname = '$location'\n   LIMIT 1),\n  (SELECT f.datum\n   FROM public.forecast_data f\n   WHERE f.group_id = 'grp_charleston'\n     AND f.locname = '$location'\n     AND f.tidemean IS NOT NULL\n     AND f.datum IS NOT NULL\n     AND f.timestamp >= NOW() - INTERVAL '2 days'\n   ORDER BY f.timestamp DESC\n   LIMIT 1)\n)",
         "refresh": 1,
         "regex": "",
         "sort": 0,
@@ -1336,24 +1938,6 @@
           "text": "MLLW",
           "value": "MLLW"
         }
-      },
-      {
-        "datasource": {
-          "type": "postgres",
-          "uid": "supabase-postgres"
-        },
-        "definition": "SELECT\n  to_char(abs(latitude), 'FM00.0000') || '\u00b0' || CASE WHEN latitude >= 0 THEN 'N' ELSE 'S' END\n  || ', ' ||\n  to_char(abs(longitude), 'FM00.0000') || '\u00b0' || CASE WHEN longitude >= 0 THEN 'E' ELSE 'W' END\nFROM public.forecast_locations\nWHERE group_id = 'grp_charleston' AND locname = '$location'\nLIMIT 1",
-        "hide": 2,
-        "includeAll": false,
-        "multi": false,
-        "name": "location_coords",
-        "options": [],
-        "query": "SELECT\n  to_char(abs(latitude), 'FM00.0000') || '\u00b0' || CASE WHEN latitude >= 0 THEN 'N' ELSE 'S' END\n  || ', ' ||\n  to_char(abs(longitude), 'FM00.0000') || '\u00b0' || CASE WHEN longitude >= 0 THEN 'E' ELSE 'W' END\nFROM public.forecast_locations\nWHERE group_id = 'grp_charleston' AND locname = '$location'\nLIMIT 1",
-        "refresh": 2,
-        "regex": "",
-        "sort": 0,
-        "type": "query",
-        "label": "Location Coordinates"
       }
     ]
   },
@@ -1363,7 +1947,7 @@
   },
   "timepicker": {},
   "timezone": "utc",
-  "title": "Charleston Forecasts \u2014 Tide & Visibility Forecast",
+  "title": "Charleston Forecasts \u2014 Tide, Visibility & Sea State Forecast",
   "uid": "tide_visibility-grp_charleston",
   "version": 1,
   "weekStart": ""

@@ -748,7 +748,7 @@
           "editorMode": "code",
           "format": "time_series",
           "rawQuery": true,
-          "rawSql": "SELECT\n  timestamp AS \"time\",\n  MAX(obsvis) AS obsvis\nFROM forecast_data\nWHERE\n  obsvis IS NOT NULL\n  AND locname = '$location'\n  AND group_id = '$group'\n  AND timestamp >= $__timeFrom()::timestamptz - INTERVAL '7 days'\n  AND timestamp <= $__timeTo()::timestamptz\nGROUP BY timestamp\nORDER BY timestamp",
+          "rawSql": "SELECT\n  timestamp AS \"time\",\n  LEAST(MAX(obsvis), 5.4) AS obsvis\nFROM forecast_data\nWHERE\n  obsvis IS NOT NULL\n  AND locname = '$location'\n  AND group_id = '$group'\n  AND timestamp >= $__timeFrom()::timestamptz - INTERVAL '7 days'\n  AND timestamp <= $__timeTo()::timestamptz\nGROUP BY timestamp\nORDER BY timestamp",
           "refId": "C"
         }
       ],
@@ -3337,7 +3337,7 @@
       },
       "id": 26,
       "title": "Forecast vs Observed (scatter)",
-      "description": "Each point is a matched (forecast, observation) pair. Both axes capped at 5 nmi. Perfect forecasts fall on the y=x diagonal.",
+      "description": "Each point is a matched (forecast, observation) pair. Both axes capped at 5.4 nmi. Perfect forecasts fall on the y=x diagonal.",
       "type": "xychart",
       "pluginVersion": "11.4.0",
       "gridPos": {
@@ -3479,7 +3479,7 @@
           },
           "format": "table",
           "rawQuery": true,
-          "rawSql": "SELECT g::float AS identity_x, g::float AS identity_y FROM generate_series(0, 5, 0.1) g"
+          "rawSql": "SELECT g::float AS identity_x, g::float AS identity_y FROM generate_series(0, 5.4, 0.1) g"
         }
       ],
       "timeFrom": "30d"
@@ -3576,7 +3576,7 @@
       },
       "id": 301,
       "title": "Visibility verification — Mean vs Median forecast",
-      "description": "Same matched forecast/observation pairs as the visibility headline metrics, but reports stats for both the ensemble mean (vismean) and the ensemble median (vismedian) forecasts. Visibility values are capped at 5 nmi on both sides of the difference.",
+      "description": "Same matched forecast/observation pairs as the visibility headline metrics, but reports stats for both the ensemble mean (vismean) and the ensemble median (vismedian) forecasts. Visibility values are capped at 5.4 nmi on both sides of the difference.",
       "type": "table",
       "gridPos": {
         "h": 6,
@@ -3636,7 +3636,7 @@
           },
           "format": "table",
           "rawQuery": true,
-          "rawSql": "WITH fcst AS (\n  SELECT \"timestamp\", group_id, locid, locname, startdt,\n         LEAST(vismean,   5.0) AS f_mean,\n         LEAST(vismedian, 5.0) AS f_median,\n         CASE\n           WHEN startdt IS NULL                                    THEN 'astro'\n           WHEN \"timestamp\" - startdt <= INTERVAL '6 hours'       THEN '0-6h'\n           WHEN \"timestamp\" - startdt <= INTERVAL '12 hours'      THEN '6-12h'\n           WHEN \"timestamp\" - startdt <= INTERVAL '24 hours'      THEN '12-24h'\n           WHEN \"timestamp\" - startdt <= INTERVAL '48 hours'      THEN '24-48h'\n           WHEN \"timestamp\" - startdt <= INTERVAL '72 hours'      THEN '48-72h'\n           ELSE '72h+'\n         END AS lead_bucket\n  FROM forecast_data\n  WHERE model = 'fog_1'\n    AND vismean IS NOT NULL\n    AND group_id = '$group'\n    AND locname  = '$location'\n    AND $__timeFilter(\"timestamp\")\n), obs AS (\n  SELECT group_id, locid, locname, \"timestamp\", LEAST(obsvis, 5.0) AS o_val\n  FROM forecast_data\n  WHERE model = 'model_1' AND fhr = 0 AND obsvis IS NOT NULL\n    AND group_id = '$group' AND locname = '$location'\n), j AS (\n  SELECT f.lead_bucket, f.f_mean, f.f_median, o.o_val,\n         (f.f_mean   - o.o_val) AS err_mean,\n         (f.f_median - o.o_val) AS err_median\n  FROM fcst f\n  JOIN obs o\n    ON o.group_id = f.group_id AND o.locid = f.locid\n   AND o.\"timestamp\" = f.\"timestamp\"\n  WHERE f.lead_bucket IN ($lead_bucket)\n)\nSELECT 'Mean'   AS \"Forecast statistic\",\n       COUNT(*)                                AS \"N\",\n       AVG(err_mean)                           AS \"Bias (nmi)\",\n       AVG(ABS(err_mean))                      AS \"MAE (nmi)\",\n       SQRT(AVG(err_mean * err_mean))          AS \"RMSE (nmi)\"\nFROM j\nWHERE f_mean IS NOT NULL\nUNION ALL\nSELECT 'Median',\n       COUNT(*) FILTER (WHERE f_median IS NOT NULL),\n       AVG(err_median),\n       AVG(ABS(err_median)),\n       SQRT(AVG(err_median * err_median))\nFROM j\nWHERE f_median IS NOT NULL"
+          "rawSql": "WITH fcst AS (\n  SELECT \"timestamp\", group_id, locid, locname, startdt,\n         LEAST(vismean,   5.4) AS f_mean,\n         LEAST(vismedian, 5.4) AS f_median,\n         CASE\n           WHEN startdt IS NULL                                    THEN 'astro'\n           WHEN \"timestamp\" - startdt <= INTERVAL '6 hours'       THEN '0-6h'\n           WHEN \"timestamp\" - startdt <= INTERVAL '12 hours'      THEN '6-12h'\n           WHEN \"timestamp\" - startdt <= INTERVAL '24 hours'      THEN '12-24h'\n           WHEN \"timestamp\" - startdt <= INTERVAL '48 hours'      THEN '24-48h'\n           WHEN \"timestamp\" - startdt <= INTERVAL '72 hours'      THEN '48-72h'\n           ELSE '72h+'\n         END AS lead_bucket\n  FROM forecast_data\n  WHERE model = 'fog_1'\n    AND vismean IS NOT NULL\n    AND group_id = '$group'\n    AND locname  = '$location'\n    AND $__timeFilter(\"timestamp\")\n), obs AS (\n  SELECT group_id, locid, locname, \"timestamp\", LEAST(obsvis, 5.4) AS o_val\n  FROM forecast_data\n  WHERE model = 'model_1' AND fhr = 0 AND obsvis IS NOT NULL\n    AND group_id = '$group' AND locname = '$location'\n), j AS (\n  SELECT f.lead_bucket, f.f_mean, f.f_median, o.o_val,\n         (f.f_mean   - o.o_val) AS err_mean,\n         (f.f_median - o.o_val) AS err_median\n  FROM fcst f\n  JOIN obs o\n    ON o.group_id = f.group_id AND o.locid = f.locid\n   AND o.\"timestamp\" = f.\"timestamp\"\n  WHERE f.lead_bucket IN ($lead_bucket)\n)\nSELECT 'Mean'   AS \"Forecast statistic\",\n       COUNT(*)                                AS \"N\",\n       AVG(err_mean)                           AS \"Bias (nmi)\",\n       AVG(ABS(err_mean))                      AS \"MAE (nmi)\",\n       SQRT(AVG(err_mean * err_mean))          AS \"RMSE (nmi)\"\nFROM j\nWHERE f_mean IS NOT NULL\nUNION ALL\nSELECT 'Median',\n       COUNT(*) FILTER (WHERE f_median IS NOT NULL),\n       AVG(err_median),\n       AVG(ABS(err_median)),\n       SQRT(AVG(err_median * err_median))\nFROM j\nWHERE f_median IS NOT NULL"
         }
       ],
       "timeFrom": "30d"
@@ -4452,13 +4452,13 @@
           "type": "postgres",
           "uid": "supabase-postgres"
         },
-        "definition": "SELECT DISTINCT lead_bucket FROM v_forecast_verification WHERE variable = 'visibility' ORDER BY CASE lead_bucket WHEN 'astro' THEN 0 WHEN '0-6h' THEN 1 WHEN '6-12h' THEN 2 WHEN '12-24h' THEN 3 WHEN '24-48h' THEN 4 WHEN '48-72h' THEN 5 WHEN '72h+' THEN 6 ELSE 9 END",
+        "definition": "SELECT lead_bucket FROM (SELECT DISTINCT lead_bucket FROM public.forecast_verification_dimensions WHERE variable = 'visibility') s ORDER BY CASE lead_bucket WHEN 'astro' THEN 0 WHEN '0-6h' THEN 1 WHEN '6-12h' THEN 2 WHEN '12-24h' THEN 3 WHEN '24-48h' THEN 4 WHEN '48-72h' THEN 5 WHEN '72h+' THEN 6 ELSE 9 END",
         "hide": 0,
         "includeAll": true,
         "multi": true,
         "name": "lead_bucket",
         "options": [],
-        "query": "SELECT DISTINCT lead_bucket FROM v_forecast_verification WHERE variable = 'visibility' ORDER BY CASE lead_bucket WHEN 'astro' THEN 0 WHEN '0-6h' THEN 1 WHEN '6-12h' THEN 2 WHEN '12-24h' THEN 3 WHEN '24-48h' THEN 4 WHEN '48-72h' THEN 5 WHEN '72h+' THEN 6 ELSE 9 END",
+        "query": "SELECT lead_bucket FROM (SELECT DISTINCT lead_bucket FROM public.forecast_verification_dimensions WHERE variable = 'visibility') s ORDER BY CASE lead_bucket WHEN 'astro' THEN 0 WHEN '0-6h' THEN 1 WHEN '6-12h' THEN 2 WHEN '12-24h' THEN 3 WHEN '24-48h' THEN 4 WHEN '48-72h' THEN 5 WHEN '72h+' THEN 6 ELSE 9 END",
         "refresh": 2,
         "regex": "",
         "sort": 0,

@@ -1,3 +1,10 @@
+# Cap container log growth (json-file has no size limit by default).
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
 
   kong:
@@ -8,6 +15,7 @@ services:
   caddy:
     container_name: supabase-caddy
     image: caddy:2
+    logging: *default-logging
     restart: unless-stopped
     ports:
       - "80:80"

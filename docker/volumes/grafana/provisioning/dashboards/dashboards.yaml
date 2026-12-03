@@ -158,6 +158,18 @@ providers:
     options:
       path: /etc/grafana/provisioning/dashboards/groups/grp_hertz
 
+  # Port Hueneme Forecasts (wind_visibility)
+  - name: Port Hueneme Forecasts
+    orgId: 1
+    folder: Port Hueneme Forecasts
+    folderUid: cust-grp-hueneme
+    type: file
+    disableDeletion: false
+    editable: false
+    updateIntervalSeconds: 30
+    options:
+      path: /etc/grafana/provisioning/dashboards/groups/grp_hueneme
+
   # Lake Worth Forecasts (tide)
   - name: Lake Worth Forecasts
     orgId: 1
@@ -230,6 +242,18 @@ providers:
     options:
       path: /etc/grafana/provisioning/dashboards/groups/grp_penobscot
 
+  # Port Everglades Forecasts (tide, wind)
+  - name: Port Everglades Forecasts
+    orgId: 1
+    folder: Port Everglades Forecasts
+    folderUid: cust-grp-porteverglades
+    type: file
+    disableDeletion: false
+    editable: false
+    updateIntervalSeconds: 30
+    options:
+      path: /etc/grafana/provisioning/dashboards/groups/grp_portEverglades
+
   # Port Richey Forecasts (tide)
   - name: Port Richey Forecasts
     orgId: 1
@@ -241,6 +265,23 @@ providers:
     updateIntervalSeconds: 30
     options:
       path: /etc/grafana/provisioning/dashboards/groups/grp_portrichey
+
+  # River Flow Forecasts (river flow)
+  # Daily ensemble river-flow forecasts from public.river_forecast (NOT
+  # forecast_data). grp_river has no rows in forecast_data, so
+  # generate_group_dashboards.py never discovers it; the provider is preserved
+  # as long as this block keeps the standard shape (that script's parser only
+  # keeps existing group providers it can re-read).
+  - name: River Flow Forecasts
+    orgId: 1
+    folder: River Flow Forecasts
+    folderUid: cust-grp-river
+    type: file
+    disableDeletion: false
+    editable: false
+    updateIntervalSeconds: 30
+    options:
+      path: /etc/grafana/provisioning/dashboards/groups/grp_river
 
   # Sendero Forecasts (wind)
   - name: Sendero Forecasts

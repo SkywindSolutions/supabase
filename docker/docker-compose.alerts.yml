@@ -17,6 +17,11 @@ name: supabase
 services:
   alerts:
     container_name: supabase-alerts
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     build:
       context: .
       dockerfile: Dockerfile.alerts
@@ -39,7 +44,31 @@ services:
       TWILIO_ACCOUNT_SID: ${TWILIO_ACCOUNT_SID:-}
       TWILIO_AUTH_TOKEN: ${TWILIO_AUTH_TOKEN:-}
       TWILIO_FROM_NUMBER: ${TWILIO_FROM_NUMBER:-}
+      # Customer-facing email alerts (see docs/email-alerts-plan.md).
+      # MAIL_TRANSPORT=sendgrid uses the HTTPS API on port 443, which works from
+      # this host. The smtp path is kept for parity but outbound 25/465/587 is
+      # blocked by the cloud provider, so it cannot deliver until that is lifted.
+      MAIL_TRANSPORT: ${MAIL_TRANSPORT:-sendgrid}
+      SENDGRID_API_KEY: ${SENDGRID_API_KEY:-}
+      SENDGRID_SANDBOX: ${SENDGRID_SANDBOX:-false}
+      ALERT_SMTP_HOST: ${ALERT_SMTP_HOST:-smtp.gmail.com}
+      ALERT_SMTP_PORT: ${ALERT_SMTP_PORT:-587}
+      ALERT_SMTP_USER: ${ALERT_SMTP_USER:-}
+      ALERT_SMTP_PASSWORD: ${ALERT_SMTP_PASSWORD:-}
+      ALERT_SMTP_STARTTLS: ${ALERT_SMTP_STARTTLS:-true}
+      ALERT_SMTP_FROM_ADDRESS: ${ALERT_SMTP_FROM_ADDRESS:-}
+      ALERT_SMTP_FROM_NAME: ${ALERT_SMTP_FROM_NAME:-Skywind Forecast Alerts}
+      ALERT_EMAIL_REPLY_TO: ${ALERT_EMAIL_REPLY_TO:-}
+      # Grafana unified-alerting relay (server/disk/forecast-staleness alerts).
+      # Grafana POSTs notifications here and this service emails them through
+      # SendGrid. GRAFANA_WEBHOOK_TOKEN is shared with the grafana container and
+      # must match, or every relayed notification is rejected with 401.
+      GRAFANA_WEBHOOK_TOKEN: ${GRAFANA_WEBHOOK_TOKEN:-}
+      OPS_ALERT_EMAIL_TO: ${OPS_ALERT_EMAIL_TO:-}
+      ALERT_SMTP_TIMEOUT_SECONDS: ${ALERT_SMTP_TIMEOUT_SECONDS:-20}
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-https://dashboard.skywindsolutions.com}
       CHECK_INTERVAL_SECONDS: ${ALERT_CHECK_INTERVAL:-300}
+      ALERT_RULE_INTERVAL_SECONDS: ${ALERT_RULE_INTERVAL:-300}
       LOG_LEVEL: ${ALERT_LOG_LEVEL:-INFO}
     volumes:
       - ./volumes/user-guide:/app/user-guide:ro

@@ -225,7 +225,7 @@
           "editorMode": "code",
           "format": "time_series",
           "rawQuery": true,
-          "rawSql": "WITH selected_run AS (\n  SELECT startdt AS startdt\n  FROM forecast_data\n  WHERE startdt <= $__timeFrom()::timestamptz\n    AND vismean IS NOT NULL\n    AND locname = '$location'\n    AND group_id = 'grp_pascagoula'\n    AND model = '$model'\n  ORDER BY startdt DESC\n  LIMIT 1)\nSELECT\n  timestamp AS \"time\",\n  vismean,\n  vislb,\n  visub\nFROM forecast_data\nWHERE\n  vismean IS NOT NULL\n  AND locname = '$location'\n  AND group_id = 'grp_pascagoula'\n  AND model = '$model'\n  AND startdt = (SELECT startdt FROM selected_run)\n  AND $__timeFilter(timestamp)\nORDER BY timestamp",
+          "rawSql": "WITH selected_run AS (\n  SELECT startdt AS startdt\n  FROM forecast_data\n  WHERE startdt <= $__timeFrom()::timestamptz\n    AND vismean IS NOT NULL\n    AND locname = '$location'\n    AND group_id = 'grp_pascagoula'\n    AND model = '$visibility_model'\n  ORDER BY startdt DESC\n  LIMIT 1)\nSELECT\n  timestamp AS \"time\",\n  vismean,\n  vislb,\n  visub\nFROM forecast_data\nWHERE\n  vismean IS NOT NULL\n  AND locname = '$location'\n  AND group_id = 'grp_pascagoula'\n  AND model = '$visibility_model'\n  AND startdt = (SELECT startdt FROM selected_run)\n  AND $__timeFilter(timestamp)\nORDER BY timestamp",
           "refId": "A"
         }
       ],
@@ -294,7 +294,7 @@
           "editorMode": "code",
           "format": "time_series",
           "rawQuery": true,
-          "rawSql": "SELECT\n  timestamp AS \"time\",\n  vismean\nFROM forecast_data\nWHERE\n  vismean IS NOT NULL\n  AND locname = '$location'\n  AND group_id = 'grp_pascagoula'\n  AND model = '$model'\n  AND timestamp <= NOW()::TIMESTAMPTZ\nORDER BY timestamp DESC\nLIMIT 1",
+          "rawSql": "SELECT\n  timestamp AS \"time\",\n  vismean\nFROM forecast_data\nWHERE\n  vismean IS NOT NULL\n  AND locname = '$location'\n  AND group_id = 'grp_pascagoula'\n  AND model = '$visibility_model'\n  AND timestamp <= NOW()::TIMESTAMPTZ\nORDER BY timestamp DESC\nLIMIT 1",
           "refId": "A"
         }
       ],
@@ -405,7 +405,7 @@
           "editorMode": "code",
           "format": "time_series",
           "rawQuery": true,
-          "rawSql": "WITH selected_run AS (\n  SELECT startdt AS startdt\n  FROM forecast_data\n  WHERE startdt <= $__timeFrom()::timestamptz\n    AND vismean IS NOT NULL\n    AND locname = '$location'\n    AND group_id = 'grp_pascagoula'\n    AND model = '$model'\n  ORDER BY startdt DESC\n  LIMIT 1)\nSELECT\n  timestamp AS \"time\",\n  probvis15\nFROM forecast_data\nWHERE\n  vismean IS NOT NULL\n  AND locname = '$location'\n  AND group_id = 'grp_pascagoula'\n  AND model = '$model'\n  AND startdt = (SELECT startdt FROM selected_run)\n  AND $__timeFilter(timestamp)\nORDER BY timestamp",
+          "rawSql": "WITH selected_run AS (\n  SELECT startdt AS startdt\n  FROM forecast_data\n  WHERE startdt <= $__timeFrom()::timestamptz\n    AND vismean IS NOT NULL\n    AND locname = '$location'\n    AND group_id = 'grp_pascagoula'\n    AND model = '$visibility_model'\n  ORDER BY startdt DESC\n  LIMIT 1)\nSELECT\n  timestamp AS \"time\",\n  probvis15\nFROM forecast_data\nWHERE\n  vismean IS NOT NULL\n  AND locname = '$location'\n  AND group_id = 'grp_pascagoula'\n  AND model = '$visibility_model'\n  AND startdt = (SELECT startdt FROM selected_run)\n  AND $__timeFilter(timestamp)\nORDER BY timestamp",
           "refId": "A"
         }
       ],
@@ -523,7 +523,7 @@
           "editorMode": "code",
           "format": "table",
           "rawQuery": true,
-          "rawSql": "SELECT DISTINCT ON (locname)\n  locname AS \"Location\",\n  timestamp AS \"Last Updated\",\n  vismean AS \"Predicted Visibility\"\nFROM forecast_data\nWHERE\n  vismean IS NOT NULL\n  AND group_id = 'grp_pascagoula'\n  AND model = '$model'\n  AND timestamp <= NOW()::TIMESTAMPTZ\nORDER BY locname, timestamp DESC",
+          "rawSql": "SELECT DISTINCT ON (locname)\n  locname AS \"Location\",\n  timestamp AS \"Last Updated\",\n  vismean AS \"Predicted Visibility\"\nFROM forecast_data\nWHERE\n  vismean IS NOT NULL\n  AND group_id = 'grp_pascagoula'\n  AND model = '$visibility_model'\n  AND timestamp <= NOW()::TIMESTAMPTZ\nORDER BY locname, timestamp DESC",
           "refId": "A"
         }
       ],
@@ -724,7 +724,7 @@
           "editorMode": "code",
           "format": "time_series",
           "rawQuery": true,
-          "rawSql": "SELECT\n  timestamp AS \"time\",\n  windspdmean,\n  windspdlb,\n  windspdub\nFROM forecast_data\nWHERE\n  windspdmean IS NOT NULL\n  AND locname = '$location'\n  AND group_id = 'grp_pascagoula'\n  AND model = '$model'\n  AND '$model' <> 'wind_nbm'\n  AND (height_m = ${height_m:raw} OR (height_m IS NULL AND ${height_m:raw} = 20))\n  AND startdt = (\n    SELECT startdt\n    FROM forecast_data\n    WHERE startdt <= $__timeFrom()\n      AND locname = '$location'\n      AND group_id = 'grp_pascagoula'\n      AND model = '$model'\n      AND (height_m = ${height_m:raw} OR (height_m IS NULL AND ${height_m:raw} = 20))\n      AND windspdmean IS NOT NULL\n  ORDER BY startdt DESC\n  LIMIT 1)\n  AND $__timeFilter(timestamp)\nUNION ALL\nSELECT\n  forecastdtutc AS \"time\",\n  windspdmean AS windspdmean,\n  windspdlb AS windspdlb,\n  windspdub AS windspdub\nFROM forecast_data\nWHERE\n  windspdmean IS NOT NULL\n  AND locname = '$location'\n  AND group_id = 'grp_pascagoula'\n  AND model = '$model'\n  AND '$model' = 'wind_nbm'\n  AND height_m = ${height_m:raw}\n  AND startdt = (\n    SELECT startdt\n    FROM forecast_data\n    WHERE startdt <= $__timeFrom()\n      AND locname = '$location'\n      AND group_id = 'grp_pascagoula'\n      AND model = '$model'\n      AND height_m = ${height_m:raw}\n      AND windspdmean IS NOT NULL\n  ORDER BY startdt DESC\n  LIMIT 1)\nORDER BY \"time\"",
+          "rawSql": "SELECT\n  timestamp AS \"time\",\n  windspdmean,\n  windspdlb,\n  windspdub\nFROM forecast_data\nWHERE\n  windspdmean IS NOT NULL\n  AND locname = '$location'\n  AND group_id = 'grp_pascagoula'\n  AND model = '$wind_model'\n  AND '$wind_model' <> 'wind_nbm'\n  AND (height_m = ${height_m:raw} OR (height_m IS NULL AND ${height_m:raw} = 20))\n  AND startdt = (\n    SELECT startdt\n    FROM forecast_data\n    WHERE startdt <= $__timeFrom()\n      AND locname = '$location'\n      AND group_id = 'grp_pascagoula'\n      AND model = '$wind_model'\n      AND (height_m = ${height_m:raw} OR (height_m IS NULL AND ${height_m:raw} = 20))\n      AND windspdmean IS NOT NULL\n  ORDER BY startdt DESC\n  LIMIT 1)\n  AND $__timeFilter(timestamp)\nUNION ALL\nSELECT\n  forecastdtutc AS \"time\",\n  windspdmean AS windspdmean,\n  windspdlb AS windspdlb,\n  windspdub AS windspdub\nFROM forecast_data\nWHERE\n  windspdmean IS NOT NULL\n  AND locname = '$location'\n  AND group_id = 'grp_pascagoula'\n  AND model = '$wind_model'\n  AND '$wind_model' = 'wind_nbm'\n  AND height_m = ${height_m:raw}\n  AND startdt = (\n    SELECT startdt\n    FROM forecast_data\n    WHERE startdt <= $__timeFrom()\n      AND locname = '$location'\n      AND group_id = 'grp_pascagoula'\n      AND model = '$wind_model'\n      AND height_m = ${height_m:raw}\n      AND windspdmean IS NOT NULL\n  ORDER BY startdt DESC\n  LIMIT 1)\nORDER BY \"time\"",
           "refId": "A"
         }
       ],
@@ -789,7 +789,7 @@
           "editorMode": "code",
           "format": "table",
           "rawQuery": true,
-          "rawSql": "SELECT MAX(timestamp) AS \"Data Time\" FROM forecast_data\nWHERE\n  windspdmean IS NOT NULL\n  AND locname = '$location'\n  AND group_id = 'grp_pascagoula'\n  AND model = '$model'\n  AND (height_m = ${height_m:raw} OR (height_m IS NULL AND ${height_m:raw} = 20))\n  AND timestamp <= NOW()::TIMESTAMPTZ",
+          "rawSql": "SELECT MAX(timestamp) AS \"Data Time\" FROM forecast_data\nWHERE\n  windspdmean IS NOT NULL\n  AND locname = '$location'\n  AND group_id = 'grp_pascagoula'\n  AND model = '$wind_model'\n  AND (height_m = ${height_m:raw} OR (height_m IS NULL AND ${height_m:raw} = 20))\n  AND timestamp <= NOW()::TIMESTAMPTZ",
           "refId": "A"
         }
       ],
@@ -874,7 +874,7 @@
           "editorMode": "code",
           "format": "table",
           "rawQuery": true,
-          "rawSql": "SELECT\n  windspdmean\nFROM forecast_data\nWHERE\n  windspdmean IS NOT NULL\n  AND locname = '$location'\n  AND group_id = 'grp_pascagoula'\n  AND model = '$model'\n  AND (height_m = ${height_m:raw} OR (height_m IS NULL AND ${height_m:raw} = 20))\n  AND timestamp <= NOW()::TIMESTAMPTZ\nORDER BY timestamp DESC, startdt DESC NULLS LAST\nLIMIT 1",
+          "rawSql": "SELECT\n  windspdmean\nFROM forecast_data\nWHERE\n  windspdmean IS NOT NULL\n  AND locname = '$location'\n  AND group_id = 'grp_pascagoula'\n  AND model = '$wind_model'\n  AND (height_m = ${height_m:raw} OR (height_m IS NULL AND ${height_m:raw} = 20))\n  AND timestamp <= NOW()::TIMESTAMPTZ\nORDER BY timestamp DESC, startdt DESC NULLS LAST\nLIMIT 1",
           "refId": "A"
         }
       ],
@@ -968,7 +968,7 @@
           "editorMode": "code",
           "format": "table",
           "rawQuery": true,
-          "rawSql": "SELECT\n  (MOD(MOD(winddirmean::numeric, 360) + 360, 360))::float AS winddirmean\nFROM forecast_data\nWHERE\n  windspdmean IS NOT NULL\n  AND locname = '$location'\n  AND group_id = 'grp_pascagoula'\n  AND model = '$model'\n  AND (height_m = ${height_m:raw} OR (height_m IS NULL AND ${height_m:raw} = 20))\n  AND timestamp <= NOW()::TIMESTAMPTZ\nORDER BY timestamp DESC, startdt DESC NULLS LAST\nLIMIT 1",
+          "rawSql": "SELECT\n  (MOD(MOD(winddirmean::numeric, 360) + 360, 360))::float AS winddirmean\nFROM forecast_data\nWHERE\n  windspdmean IS NOT NULL\n  AND locname = '$location'\n  AND group_id = 'grp_pascagoula'\n  AND model = '$wind_model'\n  AND (height_m = ${height_m:raw} OR (height_m IS NULL AND ${height_m:raw} = 20))\n  AND timestamp <= NOW()::TIMESTAMPTZ\nORDER BY timestamp DESC, startdt DESC NULLS LAST\nLIMIT 1",
           "refId": "A"
         }
       ],
@@ -1054,7 +1054,7 @@
           "editorMode": "code",
           "format": "table",
           "rawQuery": true,
-          "rawSql": "SELECT\n  windspdub\nFROM forecast_data\nWHERE\n  windspdmean IS NOT NULL\n  AND locname = '$location'\n  AND group_id = 'grp_pascagoula'\n  AND model = '$model'\n  AND (height_m = ${height_m:raw} OR (height_m IS NULL AND ${height_m:raw} = 20))\n  AND timestamp <= NOW()::TIMESTAMPTZ\nORDER BY timestamp DESC, startdt DESC NULLS LAST\nLIMIT 1",
+          "rawSql": "SELECT\n  windspdub\nFROM forecast_data\nWHERE\n  windspdmean IS NOT NULL\n  AND locname = '$location'\n  AND group_id = 'grp_pascagoula'\n  AND model = '$wind_model'\n  AND (height_m = ${height_m:raw} OR (height_m IS NULL AND ${height_m:raw} = 20))\n  AND timestamp <= NOW()::TIMESTAMPTZ\nORDER BY timestamp DESC, startdt DESC NULLS LAST\nLIMIT 1",
           "refId": "A"
         }
       ],
@@ -1549,7 +1549,7 @@
           "editorMode": "code",
           "format": "time_series",
           "rawQuery": true,
-          "rawSql": "SELECT\n  timestamp AS \"time\",\n  winddirmean,\n  winddirlb,\n  winddirub\nFROM forecast_data\nWHERE\n  windspdmean IS NOT NULL\n  AND locname = '$location'\n  AND group_id = 'grp_pascagoula'\n  AND model = '$model'\n  AND '$model' <> 'wind_nbm'\n  AND (height_m = ${height_m:raw} OR (height_m IS NULL AND ${height_m:raw} = 20))\n  AND startdt = (\n    SELECT startdt\n    FROM forecast_data\n    WHERE startdt <= $__timeFrom()\n      AND locname = '$location'\n      AND group_id = 'grp_pascagoula'\n      AND model = '$model'\n      AND (height_m = ${height_m:raw} OR (height_m IS NULL AND ${height_m:raw} = 20))\n      AND windspdmean IS NOT NULL\n  ORDER BY startdt DESC\n  LIMIT 1)\n  AND $__timeFilter(timestamp)\nUNION ALL\nSELECT\n  forecastdtutc AS \"time\",\n  winddirmean,\n  winddirlb,\n  winddirub\nFROM forecast_data\nWHERE\n  windspdmean IS NOT NULL\n  AND locname = '$location'\n  AND group_id = 'grp_pascagoula'\n  AND model = '$model'\n  AND '$model' = 'wind_nbm'\n  AND height_m = ${height_m:raw}\n  AND startdt = (\n    SELECT startdt\n    FROM forecast_data\n    WHERE startdt <= $__timeFrom()\n      AND locname = '$location'\n      AND group_id = 'grp_pascagoula'\n      AND model = '$model'\n      AND height_m = ${height_m:raw}\n      AND windspdmean IS NOT NULL\n  ORDER BY startdt DESC\n  LIMIT 1)\nORDER BY \"time\"",
+          "rawSql": "SELECT\n  timestamp AS \"time\",\n  winddirmean,\n  winddirlb,\n  winddirub\nFROM forecast_data\nWHERE\n  windspdmean IS NOT NULL\n  AND locname = '$location'\n  AND group_id = 'grp_pascagoula'\n  AND model = '$wind_model'\n  AND '$wind_model' <> 'wind_nbm'\n  AND (height_m = ${height_m:raw} OR (height_m IS NULL AND ${height_m:raw} = 20))\n  AND startdt = (\n    SELECT startdt\n    FROM forecast_data\n    WHERE startdt <= $__timeFrom()\n      AND locname = '$location'\n      AND group_id = 'grp_pascagoula'\n      AND model = '$wind_model'\n      AND (height_m = ${height_m:raw} OR (height_m IS NULL AND ${height_m:raw} = 20))\n      AND windspdmean IS NOT NULL\n  ORDER BY startdt DESC\n  LIMIT 1)\n  AND $__timeFilter(timestamp)\nUNION ALL\nSELECT\n  forecastdtutc AS \"time\",\n  winddirmean,\n  winddirlb,\n  winddirub\nFROM forecast_data\nWHERE\n  windspdmean IS NOT NULL\n  AND locname = '$location'\n  AND group_id = 'grp_pascagoula'\n  AND model = '$wind_model'\n  AND '$wind_model' = 'wind_nbm'\n  AND height_m = ${height_m:raw}\n  AND startdt = (\n    SELECT startdt\n    FROM forecast_data\n    WHERE startdt <= $__timeFrom()\n      AND locname = '$location'\n      AND group_id = 'grp_pascagoula'\n      AND model = '$wind_model'\n      AND height_m = ${height_m:raw}\n      AND windspdmean IS NOT NULL\n  ORDER BY startdt DESC\n  LIMIT 1)\nORDER BY \"time\"",
           "refId": "A"
         }
       ],
@@ -1667,7 +1667,7 @@
           "editorMode": "code",
           "format": "table",
           "rawQuery": true,
-          "rawSql": "SELECT\n  locname AS \"Location\",\n  COALESCE(height_m, 20) AS \"Height (m)\",\n  timestamp AS \"Last Updated\",\n  windspdmean AS \"Wind Speed\"\nFROM (\n  SELECT DISTINCT ON (locname, COALESCE(height_m, 20))\n    locname,\n    height_m,\n    timestamp,\n    windspdmean\n  FROM forecast_data\n  WHERE windspdmean IS NOT NULL\n    AND group_id = 'grp_pascagoula'\n    AND model = '$model'\n    AND timestamp <= NOW()::TIMESTAMPTZ\n  ORDER BY locname, COALESCE(height_m, 20), timestamp DESC, startdt DESC NULLS LAST\n) sub\nORDER BY locname, \"Height (m)\"",
+          "rawSql": "SELECT\n  locname AS \"Location\",\n  COALESCE(height_m, 20) AS \"Height (m)\",\n  timestamp AS \"Last Updated\",\n  windspdmean AS \"Wind Speed\"\nFROM (\n  SELECT DISTINCT ON (locname, COALESCE(height_m, 20))\n    locname,\n    height_m,\n    timestamp,\n    windspdmean\n  FROM forecast_data\n  WHERE windspdmean IS NOT NULL\n    AND group_id = 'grp_pascagoula'\n    AND model = '$wind_model'\n    AND timestamp <= NOW()::TIMESTAMPTZ\n  ORDER BY locname, COALESCE(height_m, 20), timestamp DESC, startdt DESC NULLS LAST\n) sub\nORDER BY locname, \"Height (m)\"",
           "refId": "A"
         }
       ],
@@ -1687,6 +1687,27 @@
     "list": [
       {
         "current": {
+          "text": "wind_nbm",
+          "value": "wind_nbm"
+        },
+        "datasource": {
+          "type": "postgres",
+          "uid": "supabase-postgres"
+        },
+        "definition": "WITH RECURSIVE __loose AS (\n  SELECT (SELECT MIN(f.model) FROM forecast_data f WHERE f.windspdmean IS NOT NULL AND f.group_id = 'grp_pascagoula') AS v\n  UNION ALL\n  SELECT (SELECT MIN(f.model) FROM forecast_data f WHERE f.windspdmean IS NOT NULL AND f.group_id = 'grp_pascagoula' AND f.model > __loose.v)\n  FROM __loose WHERE __loose.v IS NOT NULL\n)\nSELECT v AS model FROM __loose WHERE v IS NOT NULL ORDER BY 1",
+        "hide": 2,
+        "includeAll": false,
+        "multi": false,
+        "name": "wind_model",
+        "query": "WITH RECURSIVE __loose AS (\n  SELECT (SELECT MIN(f.model) FROM forecast_data f WHERE f.windspdmean IS NOT NULL AND f.group_id = 'grp_pascagoula') AS v\n  UNION ALL\n  SELECT (SELECT MIN(f.model) FROM forecast_data f WHERE f.windspdmean IS NOT NULL AND f.group_id = 'grp_pascagoula' AND f.model > __loose.v)\n  FROM __loose WHERE __loose.v IS NOT NULL\n)\nSELECT v AS model FROM __loose WHERE v IS NOT NULL ORDER BY 1",
+        "refresh": 2,
+        "regex": "",
+        "sort": 0,
+        "type": "query",
+        "label": "Wind Model"
+      },
+      {
+        "current": {
           "text": "fog_1",
           "value": "fog_1"
         },
@@ -1694,17 +1715,17 @@
           "type": "postgres",
           "uid": "supabase-postgres"
         },
-        "definition": "WITH RECURSIVE __loose AS (\n  SELECT (SELECT MIN(f.model) FROM forecast_data f) AS v\n  UNION ALL\n  SELECT (SELECT MIN(f.model) FROM forecast_data f WHERE f.model > __loose.v)\n  FROM __loose WHERE __loose.v IS NOT NULL\n)\nSELECT v AS model FROM __loose WHERE v IS NOT NULL ORDER BY 1",
+        "definition": "WITH RECURSIVE __loose AS (\n  SELECT (SELECT MIN(f.model) FROM forecast_data f WHERE f.vismean IS NOT NULL AND f.group_id = 'grp_pascagoula') AS v\n  UNION ALL\n  SELECT (SELECT MIN(f.model) FROM forecast_data f WHERE f.vismean IS NOT NULL AND f.group_id = 'grp_pascagoula' AND f.model > __loose.v)\n  FROM __loose WHERE __loose.v IS NOT NULL\n)\nSELECT v AS model FROM __loose WHERE v IS NOT NULL ORDER BY 1",
         "hide": 2,
         "includeAll": false,
         "multi": false,
-        "name": "model",
-        "query": "WITH RECURSIVE __loose AS (\n  SELECT (SELECT MIN(f.model) FROM forecast_data f) AS v\n  UNION ALL\n  SELECT (SELECT MIN(f.model) FROM forecast_data f WHERE f.model > __loose.v)\n  FROM __loose WHERE __loose.v IS NOT NULL\n)\nSELECT v AS model FROM __loose WHERE v IS NOT NULL ORDER BY 1",
+        "name": "visibility_model",
+        "query": "WITH RECURSIVE __loose AS (\n  SELECT (SELECT MIN(f.model) FROM forecast_data f WHERE f.vismean IS NOT NULL AND f.group_id = 'grp_pascagoula') AS v\n  UNION ALL\n  SELECT (SELECT MIN(f.model) FROM forecast_data f WHERE f.vismean IS NOT NULL AND f.group_id = 'grp_pascagoula' AND f.model > __loose.v)\n  FROM __loose WHERE __loose.v IS NOT NULL\n)\nSELECT v AS model FROM __loose WHERE v IS NOT NULL ORDER BY 1",
         "refresh": 2,
         "regex": "",
         "sort": 0,
         "type": "query",
-        "label": "Model"
+        "label": "Visibility Model"
       },
       {
         "current": {
@@ -1753,13 +1774,13 @@
           "type": "postgres",
           "uid": "supabase-postgres"
         },
-        "definition": "SELECT to_char(MAX(timestamp) AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI\" UTC\"') FROM forecast_data WHERE windspdmean IS NOT NULL AND locname = '$location' AND group_id = 'grp_pascagoula' AND model = '$model' AND timestamp <= NOW()::TIMESTAMPTZ",
+        "definition": "SELECT to_char(MAX(timestamp) AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI\" UTC\"') FROM forecast_data WHERE windspdmean IS NOT NULL AND locname = '$location' AND group_id = 'grp_pascagoula' AND model = '$wind_model' AND timestamp <= NOW()::TIMESTAMPTZ",
         "hide": 2,
         "includeAll": false,
         "multi": false,
         "name": "data_time",
         "options": [],
-        "query": "SELECT to_char(MAX(timestamp) AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI\" UTC\"') FROM forecast_data WHERE windspdmean IS NOT NULL AND locname = '$location' AND group_id = 'grp_pascagoula' AND model = '$model' AND timestamp <= NOW()::TIMESTAMPTZ",
+        "query": "SELECT to_char(MAX(timestamp) AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI\" UTC\"') FROM forecast_data WHERE windspdmean IS NOT NULL AND locname = '$location' AND group_id = 'grp_pascagoula' AND model = '$wind_model' AND timestamp <= NOW()::TIMESTAMPTZ",
         "refresh": 2,
         "regex": "",
         "sort": 0,
@@ -1776,6 +1797,6 @@
   "timezone": "browser",
   "title": "Pascagoula Forecasts \u2014 Wind & Visibility Forecast",
   "uid": "wind_visibility-grp_pascagoula",
-  "version": 790,
+  "version": 791,
   "weekStart": ""
 }

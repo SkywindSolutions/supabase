@@ -1,26 +1,46 @@
 apiVersion: 1
 
+# ---------------------------------------------------------------------------
+# Why this is a WEBHOOK and not an `email` contact point
+# ---------------------------------------------------------------------------
+# Grafana's built-in `email` receiver needs outbound SMTP. From this host ports
+# 25/465/587 are blocked by the cloud provider, so GF_SMTP_ENABLED is false and
+# an `email` receiver can never deliver (it used to point at
+# admin@example.com and silently dropped everything).
+#
+# The only working mail path is the alerts sidecar, which talks to SendGrid over
+# HTTPS/443 (`scripts/mailer.py`). So Grafana posts its notifications to
+# /api/alerts/grafana-webhook and that service relays them as email.
+# See docs/email-alerts-plan.md and supabase/docker/scripts/alert_service.py.
+#
+# GRAFANA_WEBHOOK_TOKEN must be set in docker/.env (git-ignored) and is shared
+# with the alerts container. The endpoint fails closed when it is unset.
+
 contactPoints:
   - orgId: 1
-    name: admin-email
+    name: admin-webhook
     receivers:
-      - uid: admin_email_receiver
-        type: email
+      - uid: admin_webhook_receiver
+        type: webhook
         disableResolveMessage: false
         settings:
-          addresses: $ALERT_EMAIL_TO
-          singleEmail: false
+          url: http://alerts:8090/api/alerts/grafana-webhook
+          httpMethod: POST
+          authorization_scheme: Bearer
+          authorization_credentials: $GRAFANA_WEBHOOK_TOKEN
 
 policies:
   - orgId: 1
-    receiver: admin-email
+    receiver: admin-webhook
+    # Group by rule only: a rule that fires for many locations must produce ONE
+    # digest email, not one email per location.
     group_by:
       - alertname
-      - instance
     group_wait: 30s
     group_interval: 5m
+    # Re-notify every 4h while an alert is still firing.
     repeat_interval: 4h
     routes:
-      - receiver: admin-email
+      - receiver: admin-webhook
         object_matchers:
           - ["team", "=", "infra"]

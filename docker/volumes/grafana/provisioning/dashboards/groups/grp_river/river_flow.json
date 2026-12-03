@@ -1,0 +1,2509 @@
+{
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": {
+          "type": "grafana",
+          "uid": "-- Grafana --"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      },
+      {
+        "builtIn": 0,
+        "datasource": {
+          "type": "postgres",
+          "uid": "supabase-postgres"
+        },
+        "enable": true,
+        "hide": false,
+        "iconColor": "orange",
+        "name": "Today",
+        "target": {
+          "datasource": {
+            "type": "postgres",
+            "uid": "supabase-postgres"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT (CURRENT_DATE::timestamp + INTERVAL '12 hours') AT TIME ZONE 'America/Denver' AS time, 'Today' AS text, 'today' AS tags",
+          "refId": "Anno"
+        }
+      }
+    ]
+  },
+  "description": "Daily ensemble river-flow forecasts (cfs) for four western-US USGS gauges, 15-day horizon. Mean with the 90 % interval, the chance of unusually high/low flow for the date relative to each gauge's own climatology, and per-gauge run freshness. Customer-facing dashboard; forecast only, no observation data.",
+  "editable": false,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "id": null,
+  "links": [],
+  "panels": [
+    {
+      "datasource": {
+        "type": "postgres",
+        "uid": "supabase-postgres"
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "id": 150,
+      "options": {
+        "code": {
+          "language": "html",
+          "showLineNumbers": false,
+          "showMiniMap": false
+        },
+        "content": "<div style=\"padding:4px 8px 2px 8px;\">\n<div style=\"font-size:22px;font-weight:700;letter-spacing:.2px;color:#3274D9;line-height:1.2;\">SkyWind River Flow Forecasts</div>\n<div style=\"font-size:15px;font-weight:600;margin-top:7px;line-height:1.35;opacity:.92;\">\n${gauge:text}<span style=\"opacity:.45;\"> &nbsp;|&nbsp; </span>15-Day Daily River Flow Forecast<span style=\"opacity:.45;\"> &nbsp;|&nbsp; </span>Cubic Feet Per Second (cfs)</div>\n<div style=\"font-size:13px;margin-top:5px;line-height:1.4;opacity:.72;\">${model_inputs}</div>\n<div style=\"font-size:13px;font-weight:700;margin-top:5px;line-height:1.4;color:#E08A3C;\">${run_warning}</div>\n</div>",
+        "mode": "html"
+      },
+      "title": "",
+      "type": "text"
+    },
+    {
+      "datasource": {
+        "type": "postgres",
+        "uid": "supabase-postgres"
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 2,
+        "w": 24,
+        "x": 0,
+        "y": 4
+      },
+      "id": 901,
+      "options": {
+        "code": {
+          "language": "html",
+          "showLineNumbers": false,
+          "showMiniMap": false
+        },
+        "content": "<div style=\"background:#0d2a46;color:#ffffff;padding:5px 10px;border-radius:3px;font-size:15px;font-weight:600;letter-spacing:.3px;line-height:1.3;\">15-Day River Flow Forecast</div>",
+        "mode": "html"
+      },
+      "title": "",
+      "type": "text"
+    },
+    {
+      "datasource": {
+        "type": "postgres",
+        "uid": "supabase-postgres"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "Daily mean river flow (cfs)",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "always",
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "suffix: cfs"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "mean_cfs"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Ensemble Mean Flow"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: cfs"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "solid"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "always"
+              },
+              {
+                "id": "custom.pointSize",
+                "value": 5
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "p95_cfs"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "90% Prediction Interval (5th to 95th percentile)"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: cfs"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "light-blue"
+                }
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "dash": [
+                    10,
+                    10
+                  ],
+                  "fill": "dash"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "custom.fillBelowTo",
+                "value": "p05_cfs"
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 12
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "auto"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "p05_cfs"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "90% interval (lower bound)"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: cfs"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "light-blue"
+                }
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "dash": [
+                    10,
+                    10
+                  ],
+                  "fill": "dash"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "auto"
+              },
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": true,
+                  "tooltip": false,
+                  "viz": false
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 14,
+        "w": 18,
+        "x": 0,
+        "y": 6
+      },
+      "id": 1,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "supabase-postgres"
+          },
+          "editorMode": "code",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "WITH src AS (\n  SELECT\n    (r.valid_date::timestamp + INTERVAL '12 hours') AT TIME ZONE 'America/Denver' AS ts,\n    r.mean_cfs,\n    r.p05_cfs,\n    r.p95_cfs\n  FROM public.river_forecast r\n  WHERE\n    r.group_id = 'grp_river'\n    AND r.source = 'live'\n    AND r.gauge = '$gauge'\n    AND r.forecast_date = (\n      SELECT MAX(f.forecast_date)\n      FROM public.river_forecast f\n      WHERE f.group_id = 'grp_river' AND f.source = 'live'\n        AND f.gauge = '$gauge'\n    )\n)\nSELECT\n  src.ts AS \"time\",\n  src.mean_cfs,\n  src.p05_cfs,\n  src.p95_cfs\nFROM src\nWHERE $__timeFilter(src.ts)\nORDER BY src.ts",
+          "refId": "A"
+        }
+      ],
+      "title": "River Flow Forecast \u2014 ${gauge:text}",
+      "type": "timeseries",
+      "description": "Ensemble mean (1,000 members) with the 90% prediction interval (5th-95th percentile) for the newest run of the selected gauge. Each point is one local day; lead day 0 is the run date. The interval can be uneven and the mean can sit outside it \u2014 that is the ensemble, not a plotting error. Forecast only \u2014 no measured flow is plotted. Live forecasts are new and have not yet been scored against observations. All dates and times are local."
+    },
+    {
+      "datasource": {
+        "type": "postgres",
+        "uid": "supabase-postgres"
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 6,
+        "x": 18,
+        "y": 6
+      },
+      "id": 2,
+      "options": {
+        "code": {
+          "language": "html",
+          "showLineNumbers": false,
+          "showMiniMap": false
+        },
+        "content": "<div style=\"padding:2px 10px;font-size:12.5px;line-height:1.5;\">\n<div style=\"font-size:14px;font-weight:700;color:#3274D9;margin-bottom:6px;\">Reading the Forecast</div>\n<p style=\"margin:0;\">The solid blue line shows the predicted daily mean river flow. The shaded area represents the 90% prediction interval. The orange dashed line marks today.</p>\n</div>",
+        "mode": "html"
+      },
+      "title": "",
+      "type": "text"
+    },
+    {
+      "datasource": {
+        "type": "postgres",
+        "uid": "supabase-postgres"
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 6,
+        "w": 6,
+        "x": 18,
+        "y": 12
+      },
+      "id": 3,
+      "options": {
+        "code": {
+          "language": "html",
+          "showLineNumbers": false,
+          "showMiniMap": false
+        },
+        "content": "<div style=\"padding:2px 10px;font-size:12.5px;line-height:1.5;\">\n<div style=\"font-size:14px;font-weight:700;color:#3274D9;margin-bottom:6px;\">Forecast Methodology</div>\n<p style=\"margin:0;\">The 15-day forecast is generated from a single model run using 1,000 ensemble members. Forecast accuracy in snow-fed river basins is generally higher during the snowmelt season. River ice may affect winter flow predictions.</p>\n</div>",
+        "mode": "html"
+      },
+      "title": "",
+      "type": "text"
+    },
+    {
+      "datasource": {
+        "type": "postgres",
+        "uid": "supabase-postgres"
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 2,
+        "w": 12,
+        "x": 0,
+        "y": 20
+      },
+      "id": 13,
+      "options": {
+        "code": {
+          "language": "html",
+          "showLineNumbers": false,
+          "showMiniMap": false
+        },
+        "content": "<div style=\"padding:2px 4px;\"><div style=\"font-size:15px;font-weight:700;color:#3274D9;line-height:1.3;\">Probability of Unusually High Flow</div><div style=\"font-size:12.5px;margin-top:3px;opacity:.72;line-height:1.35;\">Probability that daily mean river flow exceeds the historical 90th percentile for this time of year.</div></div>",
+        "mode": "html"
+      },
+      "title": "",
+      "type": "text"
+    },
+    {
+      "datasource": {
+        "type": "postgres",
+        "uid": "supabase-postgres"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "always",
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "percentunit"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "prob_above_p90"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Chance of unusually high flow"
+              },
+              {
+                "id": "unit",
+                "value": "percentunit"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "max",
+                "value": 1
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "left"
+              },
+              {
+                "id": "custom.axisLabel",
+                "value": ""
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "solid"
+                }
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 25
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "neutral_chance"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "No-forecast baseline (0.10)"
+              },
+              {
+                "id": "unit",
+                "value": "percentunit"
+              },
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "max",
+                "value": 1
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "text"
+                }
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "left"
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "dash": [
+                    6,
+                    6
+                  ],
+                  "fill": "dash"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "clim_p90_cfs"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Climatological 90th percentile flow (the 'unusually high' reference)"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: cfs"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "purple"
+                }
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "right"
+              },
+              {
+                "id": "custom.axisLabel",
+                "value": ""
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "dash": [
+                    4,
+                    4
+                  ],
+                  "fill": "dash"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 0,
+        "y": 22
+      },
+      "id": 10,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "supabase-postgres"
+          },
+          "editorMode": "code",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "WITH src AS (\n  SELECT\n    (r.valid_date::timestamp + INTERVAL '12 hours') AT TIME ZONE 'America/Denver' AS ts,\n    r.prob_above_p90,\n    r.clim_p90_cfs\n  FROM public.river_forecast r\n  WHERE\n    r.group_id = 'grp_river'\n    AND r.source = 'live'\n    AND r.gauge = '$gauge'\n    AND r.forecast_date = (\n    SELECT MAX(forecast_date)\n    FROM public.river_forecast\n    WHERE group_id = 'grp_river' AND source = 'live' AND gauge = '$gauge'\n  )\n)\nSELECT\n  src.ts AS \"time\",\n  src.prob_above_p90,\n  0.10 AS neutral_chance,\n  src.clim_p90_cfs\nFROM src\nWHERE $__timeFilter(src.ts)\nORDER BY src.ts",
+          "refId": "A"
+        }
+      ],
+      "title": "",
+      "type": "timeseries",
+      "description": "Chance that the daily mean flow on that day is unusually high FOR THIS TIME OF YEAR, relative to this gauge's own climatology (shown as the right-hand axis, the 90th percentile flow). 0.10 is the no-forecast baseline; a value of 0.40 means four times as likely as usual for the date. This is not a flood probability, not flood risk and not an alert: it is a comparison with this gauge's normal flow."
+    },
+    {
+      "datasource": {
+        "type": "postgres",
+        "uid": "supabase-postgres"
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 2,
+        "w": 12,
+        "x": 12,
+        "y": 20
+      },
+      "id": 14,
+      "options": {
+        "code": {
+          "language": "html",
+          "showLineNumbers": false,
+          "showMiniMap": false
+        },
+        "content": "<div style=\"padding:2px 4px;\"><div style=\"font-size:15px;font-weight:700;color:#3274D9;line-height:1.3;\">Probability of Unusually Low Flow</div><div style=\"font-size:12.5px;margin-top:3px;opacity:.72;line-height:1.35;\">Probability that daily mean river flow falls below the historical 10th percentile for this time of year.</div></div>",
+        "mode": "html"
+      },
+      "title": "",
+      "type": "text"
+    },
+    {
+      "datasource": {
+        "type": "postgres",
+        "uid": "supabase-postgres"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "always",
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "percentunit"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "prob_below_p10"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Chance of unusually low flow"
+              },
+              {
+                "id": "unit",
+                "value": "percentunit"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "max",
+                "value": 1
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "left"
+              },
+              {
+                "id": "custom.axisLabel",
+                "value": ""
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "solid"
+                }
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 25
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "neutral_chance"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "No-forecast baseline (0.10)"
+              },
+              {
+                "id": "unit",
+                "value": "percentunit"
+              },
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "max",
+                "value": 1
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "text"
+                }
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "left"
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "dash": [
+                    6,
+                    6
+                  ],
+                  "fill": "dash"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "clim_p10_cfs"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Climatological 10th percentile flow (the 'unusually low' reference)"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: cfs"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "purple"
+                }
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "right"
+              },
+              {
+                "id": "custom.axisLabel",
+                "value": ""
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "dash": [
+                    4,
+                    4
+                  ],
+                  "fill": "dash"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 12,
+        "y": 22
+      },
+      "id": 11,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "supabase-postgres"
+          },
+          "editorMode": "code",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "WITH src AS (\n  SELECT\n    (r.valid_date::timestamp + INTERVAL '12 hours') AT TIME ZONE 'America/Denver' AS ts,\n    r.prob_below_p10,\n    r.clim_p10_cfs\n  FROM public.river_forecast r\n  WHERE\n    r.group_id = 'grp_river'\n    AND r.source = 'live'\n    AND r.gauge = '$gauge'\n    AND r.forecast_date = (\n    SELECT MAX(forecast_date)\n    FROM public.river_forecast\n    WHERE group_id = 'grp_river' AND source = 'live' AND gauge = '$gauge'\n  )\n)\nSELECT\n  src.ts AS \"time\",\n  src.prob_below_p10,\n  0.10 AS neutral_chance,\n  src.clim_p10_cfs\nFROM src\nWHERE $__timeFilter(src.ts)\nORDER BY src.ts",
+          "refId": "A"
+        }
+      ],
+      "title": "",
+      "type": "timeseries",
+      "description": "Chance that the daily mean flow on that day is unusually low FOR THIS TIME OF YEAR, relative to this gauge's own climatology (shown as the right-hand axis, the 10th percentile flow). 0.10 is the no-forecast baseline. This is not a drought or flood alert; it is a comparison with this gauge's normal flow."
+    },
+    {
+      "datasource": {
+        "type": "postgres",
+        "uid": "supabase-postgres"
+      },
+      "description": "One row per forecast day for the newest run of the selected gauge. The two probability columns are relative to this gauge's own climatology for the date (shown alongside); 0.10 is the no-forecast baseline. Forecast values only \u2014 no measured flow.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "filterable": false,
+            "inspect": false
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Ensemble Mean Flow"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: cfs"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.align",
+                "value": "right"
+              },
+              {
+                "id": "custom.width",
+                "value": 160
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "90% Interval Low"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: cfs"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.align",
+                "value": "right"
+              },
+              {
+                "id": "custom.width",
+                "value": 160
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "90% Interval High"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: cfs"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.align",
+                "value": "right"
+              },
+              {
+                "id": "custom.width",
+                "value": 160
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Hist. 90th Percentile"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: cfs"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.align",
+                "value": "right"
+              },
+              {
+                "id": "custom.width",
+                "value": 160
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Hist. 10th Percentile"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: cfs"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.align",
+                "value": "right"
+              },
+              {
+                "id": "custom.width",
+                "value": 160
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Prob. Unusually High"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percentunit"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.align",
+                "value": "right"
+              },
+              {
+                "id": "custom.width",
+                "value": 172
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Prob. Unusually Low"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percentunit"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.align",
+                "value": "right"
+              },
+              {
+                "id": "custom.width",
+                "value": 172
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Forecast Date (Local)"
+            },
+            "properties": [
+              {
+                "id": "custom.align",
+                "value": "left"
+              },
+              {
+                "id": "custom.width",
+                "value": 168
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Lead Day"
+            },
+            "properties": [
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.align",
+                "value": "center"
+              },
+              {
+                "id": "custom.width",
+                "value": 96
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Prob. Unusually High"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "transparent",
+                      "value": null
+                    },
+                    {
+                      "color": "rgba(242, 204, 143, 0.45)",
+                      "value": 0.2
+                    },
+                    {
+                      "color": "rgba(242, 153, 74, 0.55)",
+                      "value": 0.4
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Prob. Unusually Low"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "transparent",
+                      "value": null
+                    },
+                    {
+                      "color": "rgba(143, 190, 242, 0.45)",
+                      "value": 0.2
+                    },
+                    {
+                      "color": "rgba(74, 144, 226, 0.55)",
+                      "value": 0.4
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 24,
+        "x": 0,
+        "y": 31
+      },
+      "id": 12,
+      "options": {
+        "cellHeight": "md",
+        "footer": {
+          "countRows": false,
+          "fields": "",
+          "reducer": [
+            "sum"
+          ],
+          "show": false
+        },
+        "showHeader": true
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "supabase-postgres"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT\n  to_char(valid_date, 'YYYY-MM-DD')   AS \"Forecast Date (Local)\",\n  lead_day                            AS \"Lead Day\",\n  round(mean_cfs::numeric, 0)         AS \"Ensemble Mean Flow\",\n  round(p05_cfs::numeric, 0)          AS \"90% Interval Low\",\n  round(p95_cfs::numeric, 0)          AS \"90% Interval High\",\n  prob_above_p90                      AS \"Prob. Unusually High\",\n  prob_below_p10                      AS \"Prob. Unusually Low\",\n  round(clim_p90_cfs::numeric, 0)     AS \"Hist. 90th Percentile\",\n  round(clim_p10_cfs::numeric, 0)     AS \"Hist. 10th Percentile\"\nFROM public.river_forecast\nWHERE\n  group_id = 'grp_river'\n  AND source = 'live'\n  AND gauge = '$gauge'\n  AND forecast_date = (\n    SELECT MAX(forecast_date)\n    FROM public.river_forecast\n    WHERE group_id = 'grp_river' AND source = 'live' AND gauge = '$gauge'\n  )\nORDER BY lead_day",
+          "refId": "A"
+        }
+      ],
+      "title": "Daily Forecast Data \u2014 ${gauge:text}",
+      "type": "table"
+    },
+    {
+      "datasource": {
+        "type": "postgres",
+        "uid": "supabase-postgres"
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 2,
+        "w": 24,
+        "x": 0,
+        "y": 40
+      },
+      "id": 902,
+      "options": {
+        "code": {
+          "language": "html",
+          "showLineNumbers": false,
+          "showMiniMap": false
+        },
+        "content": "<div style=\"background:#0d2a46;color:#ffffff;padding:5px 10px;border-radius:3px;font-size:15px;font-weight:600;letter-spacing:.3px;line-height:1.3;\">River Gauge Forecasts</div>",
+        "mode": "html"
+      },
+      "title": "",
+      "type": "text"
+    },
+    {
+      "datasource": {
+        "type": "postgres",
+        "uid": "supabase-postgres"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "cfs",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "always",
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "suffix: cfs"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "mean_cfs"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Ensemble Mean Flow"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: cfs"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "solid"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              },
+              {
+                "id": "custom.pointSize",
+                "value": 5
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "p95_cfs"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "90% Prediction Interval (5th to 95th percentile)"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: cfs"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "light-blue"
+                }
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "dash": [
+                    10,
+                    10
+                  ],
+                  "fill": "dash"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "custom.fillBelowTo",
+                "value": "p05_cfs"
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 12
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "auto"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "p05_cfs"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "90% interval (lower bound)"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: cfs"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "light-blue"
+                }
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "dash": [
+                    10,
+                    10
+                  ],
+                  "fill": "dash"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "auto"
+              },
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": true,
+                  "tooltip": false,
+                  "viz": false
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 10,
+        "w": 12,
+        "x": 0,
+        "y": 42
+      },
+      "id": 20,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "supabase-postgres"
+          },
+          "editorMode": "code",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "WITH src AS (\n  SELECT\n    (r.valid_date::timestamp + INTERVAL '12 hours') AT TIME ZONE 'America/Denver' AS ts,\n    r.mean_cfs,\n    r.p05_cfs,\n    r.p95_cfs\n  FROM public.river_forecast r\n  WHERE\n    r.group_id = 'grp_river'\n    AND r.source = 'live'\n    AND r.gauge = 'USGS-13235000'\n    AND r.forecast_date = (\n      SELECT MAX(f.forecast_date)\n      FROM public.river_forecast f\n      WHERE f.group_id = 'grp_river' AND f.source = 'live'\n        AND f.gauge = 'USGS-13235000'\n    )\n)\nSELECT\n  src.ts AS \"time\",\n  src.mean_cfs,\n  src.p05_cfs,\n  src.p95_cfs\nFROM src\nWHERE $__timeFilter(src.ts)\nORDER BY src.ts",
+          "refId": "A"
+        }
+      ],
+      "title": "South Fork Payette at Lowman, ID",
+      "type": "timeseries",
+      "description": "SOUTH FORK PAYETTE RIVER AT LOWMAN, ID (USGS-13235000) \u2014 site_slug sf_payette_lowman. Own y-axis: flow scales are not comparable across these gauges."
+    },
+    {
+      "datasource": {
+        "type": "postgres",
+        "uid": "supabase-postgres"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "cfs",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "always",
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "suffix: cfs"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "mean_cfs"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Ensemble Mean Flow"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: cfs"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "solid"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              },
+              {
+                "id": "custom.pointSize",
+                "value": 5
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "p95_cfs"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "90% Prediction Interval (5th to 95th percentile)"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: cfs"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "light-blue"
+                }
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "dash": [
+                    10,
+                    10
+                  ],
+                  "fill": "dash"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "custom.fillBelowTo",
+                "value": "p05_cfs"
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 12
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "auto"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "p05_cfs"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "90% interval (lower bound)"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: cfs"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "light-blue"
+                }
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "dash": [
+                    10,
+                    10
+                  ],
+                  "fill": "dash"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "auto"
+              },
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": true,
+                  "tooltip": false,
+                  "viz": false
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 10,
+        "w": 12,
+        "x": 12,
+        "y": 42
+      },
+      "id": 21,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "supabase-postgres"
+          },
+          "editorMode": "code",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "WITH src AS (\n  SELECT\n    (r.valid_date::timestamp + INTERVAL '12 hours') AT TIME ZONE 'America/Denver' AS ts,\n    r.mean_cfs,\n    r.p05_cfs,\n    r.p95_cfs\n  FROM public.river_forecast r\n  WHERE\n    r.group_id = 'grp_river'\n    AND r.source = 'live'\n    AND r.gauge = 'USGS-13185000'\n    AND r.forecast_date = (\n      SELECT MAX(f.forecast_date)\n      FROM public.river_forecast f\n      WHERE f.group_id = 'grp_river' AND f.source = 'live'\n        AND f.gauge = 'USGS-13185000'\n    )\n)\nSELECT\n  src.ts AS \"time\",\n  src.mean_cfs,\n  src.p05_cfs,\n  src.p95_cfs\nFROM src\nWHERE $__timeFilter(src.ts)\nORDER BY src.ts",
+          "refId": "A"
+        }
+      ],
+      "title": "Boise River nr Twin Springs, ID",
+      "type": "timeseries",
+      "description": "BOISE RIVER NR TWIN SPRINGS ID (USGS-13185000) \u2014 site_slug boise_twin_springs. Own y-axis: flow scales are not comparable across these gauges."
+    },
+    {
+      "datasource": {
+        "type": "postgres",
+        "uid": "supabase-postgres"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "cfs",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "always",
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "suffix: cfs"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "mean_cfs"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Ensemble Mean Flow"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: cfs"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "solid"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              },
+              {
+                "id": "custom.pointSize",
+                "value": 5
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "p95_cfs"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "90% Prediction Interval (5th to 95th percentile)"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: cfs"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "light-blue"
+                }
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "dash": [
+                    10,
+                    10
+                  ],
+                  "fill": "dash"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "custom.fillBelowTo",
+                "value": "p05_cfs"
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 12
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "auto"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "p05_cfs"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "90% interval (lower bound)"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: cfs"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "light-blue"
+                }
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "dash": [
+                    10,
+                    10
+                  ],
+                  "fill": "dash"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "auto"
+              },
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": true,
+                  "tooltip": false,
+                  "viz": false
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 10,
+        "w": 12,
+        "x": 0,
+        "y": 52
+      },
+      "id": 22,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "supabase-postgres"
+          },
+          "editorMode": "code",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "WITH src AS (\n  SELECT\n    (r.valid_date::timestamp + INTERVAL '12 hours') AT TIME ZONE 'America/Denver' AS ts,\n    r.mean_cfs,\n    r.p05_cfs,\n    r.p95_cfs\n  FROM public.river_forecast r\n  WHERE\n    r.group_id = 'grp_river'\n    AND r.source = 'live'\n    AND r.gauge = 'USGS-13010065'\n    AND r.forecast_date = (\n      SELECT MAX(f.forecast_date)\n      FROM public.river_forecast f\n      WHERE f.group_id = 'grp_river' AND f.source = 'live'\n        AND f.gauge = 'USGS-13010065'\n    )\n)\nSELECT\n  src.ts AS \"time\",\n  src.mean_cfs,\n  src.p05_cfs,\n  src.p95_cfs\nFROM src\nWHERE $__timeFilter(src.ts)\nORDER BY src.ts",
+          "refId": "A"
+        }
+      ],
+      "title": "Snake River at Flagg Ranch, WY",
+      "type": "timeseries",
+      "description": "SNAKE RIVER AB JACKSON LAKE AT FLAGG RANCH WY (USGS-13010065) \u2014 site_slug snake_flagg_ranch. Own y-axis: flow scales are not comparable across these gauges."
+    },
+    {
+      "datasource": {
+        "type": "postgres",
+        "uid": "supabase-postgres"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "cfs",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "always",
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "suffix: cfs"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "mean_cfs"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Ensemble Mean Flow"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: cfs"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "solid"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              },
+              {
+                "id": "custom.pointSize",
+                "value": 5
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "p95_cfs"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "90% Prediction Interval (5th to 95th percentile)"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: cfs"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "light-blue"
+                }
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "dash": [
+                    10,
+                    10
+                  ],
+                  "fill": "dash"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "custom.fillBelowTo",
+                "value": "p05_cfs"
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 12
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "auto"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "p05_cfs"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "90% interval (lower bound)"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: cfs"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "light-blue"
+                }
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "dash": [
+                    10,
+                    10
+                  ],
+                  "fill": "dash"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "auto"
+              },
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": true,
+                  "tooltip": false,
+                  "viz": false
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 10,
+        "w": 12,
+        "x": 12,
+        "y": 52
+      },
+      "id": 23,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "supabase-postgres"
+          },
+          "editorMode": "code",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "WITH src AS (\n  SELECT\n    (r.valid_date::timestamp + INTERVAL '12 hours') AT TIME ZONE 'America/Denver' AS ts,\n    r.mean_cfs,\n    r.p05_cfs,\n    r.p95_cfs\n  FROM public.river_forecast r\n  WHERE\n    r.group_id = 'grp_river'\n    AND r.source = 'live'\n    AND r.gauge = 'USGS-09196500'\n    AND r.forecast_date = (\n      SELECT MAX(f.forecast_date)\n      FROM public.river_forecast f\n      WHERE f.group_id = 'grp_river' AND f.source = 'live'\n        AND f.gauge = 'USGS-09196500'\n    )\n)\nSELECT\n  src.ts AS \"time\",\n  src.mean_cfs,\n  src.p05_cfs,\n  src.p95_cfs\nFROM src\nWHERE $__timeFilter(src.ts)\nORDER BY src.ts",
+          "refId": "A"
+        }
+      ],
+      "title": "Pine Creek above Fremont Lake, WY",
+      "type": "timeseries",
+      "description": "PINE CREEK ABOVE FREMONT LAKE, WY (USGS-09196500) \u2014 site_slug pine_creek_fremont. Own y-axis: flow scales are not comparable across these gauges."
+    }
+  ],
+  "refresh": "5m",
+  "schemaVersion": 39,
+  "tags": [
+    "customer",
+    "river",
+    "river flow",
+    "cfs"
+  ],
+  "templating": {
+    "list": [
+      {
+        "current": {
+          "text": "SOUTH FORK PAYETTE RIVER AT LOWMAN, ID",
+          "value": "USGS-13235000"
+        },
+        "datasource": {
+          "type": "postgres",
+          "uid": "supabase-postgres"
+        },
+        "definition": "SELECT DISTINCT gauge AS __value, locname AS __text\nFROM public.river_forecast\nWHERE group_id = 'grp_river' AND source = 'live'\nORDER BY locname",
+        "hide": 0,
+        "includeAll": false,
+        "label": "Gauge",
+        "multi": false,
+        "name": "gauge",
+        "options": [],
+        "query": "SELECT DISTINCT gauge AS __value, locname AS __text\nFROM public.river_forecast\nWHERE group_id = 'grp_river' AND source = 'live'\nORDER BY locname",
+        "refresh": 2,
+        "regex": "",
+        "sort": 0,
+        "type": "query"
+      },
+      {
+        "current": {
+          "text": "",
+          "value": ""
+        },
+        "datasource": {
+          "type": "postgres",
+          "uid": "supabase-postgres"
+        },
+        "definition": "WITH r AS (\n  SELECT\n    f.forecast_date,\n    f.generated_utc,\n    f.anchor_day,\n    f.gridmet_newest_day,\n    f.snodas_age_days,\n    f.members,\n    -- Staleness has TWO causes and both must show, because they look identical\n    -- on the chart:\n    --   (a) THIS gauge is behind the newest run (the others succeeded)  ->\n    --       days_behind > 0;\n    --   (b) the whole group is behind (every site failed today)         ->\n    --       days_behind = 0 but the run itself is old.\n    -- A run older than *yesterday* whose slot has already passed today is\n    -- stale; before 09:15 local (16:15 UTC) today's run does not exist yet, so\n    -- yesterday's is correct and must NOT be flagged.\n    (NOW() AT TIME ZONE 'America/Denver')::date - f.forecast_date AS run_age_days,\n    (NOW() AT TIME ZONE 'America/Denver')::time > TIME '09:30'   AS slot_passed,\n    ((\n    SELECT MAX(forecast_date)\n    FROM public.river_forecast\n    WHERE group_id = 'grp_river' AND source = 'live'\n  ) - f.forecast_date)                AS group_behind\n  FROM public.river_forecast f\n  WHERE f.group_id = 'grp_river' AND f.source = 'live' AND f.gauge = '$gauge'\n  ORDER BY f.forecast_date DESC, f.lead_day\n  LIMIT 1\n), s AS (\n  SELECT\n    r.*,\n    GREATEST(\n      COALESCE(group_behind, 0),\n      CASE WHEN run_age_days >= 2 THEN run_age_days\n           WHEN run_age_days = 1 AND slot_passed THEN 1\n           ELSE 0 END\n    ) AS days_behind\n  FROM r\n)\nSELECT\n  'Forecast issued: ' || to_char(\n       generated_utc AT TIME ZONE 'America/Denver',\n       'Mon FMDD, YYYY, FMHH12:MI AM')\n  -- MST/MDT derived from the local offset rather than hardcoded, so the header\n  -- stays correct through the March and November clock changes.\n  || ' ' || CASE\n       WHEN (generated_utc AT TIME ZONE 'America/Denver')\n            - (generated_utc AT TIME ZONE 'UTC') = INTERVAL '-6 hours'\n       THEN 'MDT' ELSE 'MST' END\n  -- PLAIN TEXT ONLY.  Grafana HTML-escapes a variable's value when the text\n  -- panel interpolates it, so an entity or a <span> here renders as literal\n  -- markup (\"&amp;nbsp;\", \"<span ...\").  Emphasis is therefore carried by the\n  -- enclosing <div> in TITLE_HTML, never by markup inside the value.\n  || '  |  anchored '\n  || COALESCE(to_char(anchor_day, 'Mon FMDD, YYYY'), 'n/a')\n  || '  |  observed weather to '\n  || COALESCE(to_char(gridmet_newest_day, 'Mon FMDD, YYYY'), 'n/a')\n  || '  |  snow map '\n  || COALESCE(snodas_age_days::text, 'n/a') || ' day(s) old'\n  || '  |  ' || COALESCE(members::text, 'n/a')\n  || ' ensemble members'\nFROM s",
+        "hide": 2,
+        "includeAll": false,
+        "label": "Model Inputs",
+        "multi": false,
+        "name": "model_inputs",
+        "options": [],
+        "query": "WITH r AS (\n  SELECT\n    f.forecast_date,\n    f.generated_utc,\n    f.anchor_day,\n    f.gridmet_newest_day,\n    f.snodas_age_days,\n    f.members,\n    -- Staleness has TWO causes and both must show, because they look identical\n    -- on the chart:\n    --   (a) THIS gauge is behind the newest run (the others succeeded)  ->\n    --       days_behind > 0;\n    --   (b) the whole group is behind (every site failed today)         ->\n    --       days_behind = 0 but the run itself is old.\n    -- A run older than *yesterday* whose slot has already passed today is\n    -- stale; before 09:15 local (16:15 UTC) today's run does not exist yet, so\n    -- yesterday's is correct and must NOT be flagged.\n    (NOW() AT TIME ZONE 'America/Denver')::date - f.forecast_date AS run_age_days,\n    (NOW() AT TIME ZONE 'America/Denver')::time > TIME '09:30'   AS slot_passed,\n    ((\n    SELECT MAX(forecast_date)\n    FROM public.river_forecast\n    WHERE group_id = 'grp_river' AND source = 'live'\n  ) - f.forecast_date)                AS group_behind\n  FROM public.river_forecast f\n  WHERE f.group_id = 'grp_river' AND f.source = 'live' AND f.gauge = '$gauge'\n  ORDER BY f.forecast_date DESC, f.lead_day\n  LIMIT 1\n), s AS (\n  SELECT\n    r.*,\n    GREATEST(\n      COALESCE(group_behind, 0),\n      CASE WHEN run_age_days >= 2 THEN run_age_days\n           WHEN run_age_days = 1 AND slot_passed THEN 1\n           ELSE 0 END\n    ) AS days_behind\n  FROM r\n)\nSELECT\n  'Forecast issued: ' || to_char(\n       generated_utc AT TIME ZONE 'America/Denver',\n       'Mon FMDD, YYYY, FMHH12:MI AM')\n  -- MST/MDT derived from the local offset rather than hardcoded, so the header\n  -- stays correct through the March and November clock changes.\n  || ' ' || CASE\n       WHEN (generated_utc AT TIME ZONE 'America/Denver')\n            - (generated_utc AT TIME ZONE 'UTC') = INTERVAL '-6 hours'\n       THEN 'MDT' ELSE 'MST' END\n  -- PLAIN TEXT ONLY.  Grafana HTML-escapes a variable's value when the text\n  -- panel interpolates it, so an entity or a <span> here renders as literal\n  -- markup (\"&amp;nbsp;\", \"<span ...\").  Emphasis is therefore carried by the\n  -- enclosing <div> in TITLE_HTML, never by markup inside the value.\n  || '  |  anchored '\n  || COALESCE(to_char(anchor_day, 'Mon FMDD, YYYY'), 'n/a')\n  || '  |  observed weather to '\n  || COALESCE(to_char(gridmet_newest_day, 'Mon FMDD, YYYY'), 'n/a')\n  || '  |  snow map '\n  || COALESCE(snodas_age_days::text, 'n/a') || ' day(s) old'\n  || '  |  ' || COALESCE(members::text, 'n/a')\n  || ' ensemble members'\nFROM s",
+        "refresh": 1,
+        "regex": "",
+        "sort": 0,
+        "type": "query"
+      },
+      {
+        "current": {
+          "text": "",
+          "value": ""
+        },
+        "datasource": {
+          "type": "postgres",
+          "uid": "supabase-postgres"
+        },
+        "definition": "WITH r AS (\n  SELECT\n    forecast_date,\n    COALESCE(usgs_age_days, (forecast_date - anchor_day)) AS age,\n    degraded,\n    (NOW() AT TIME ZONE 'America/Denver')::date - forecast_date AS run_age_days,\n    (NOW() AT TIME ZONE 'America/Denver')::time > TIME '09:30'  AS slot_passed,\n    ((\n    SELECT MAX(forecast_date)\n    FROM public.river_forecast\n    WHERE group_id = 'grp_river' AND source = 'live'\n  ) - forecast_date)                 AS group_behind\n  FROM public.river_forecast\n  WHERE group_id = 'grp_river' AND source = 'live' AND gauge = '$gauge'\n  ORDER BY forecast_date DESC, lead_day\n  LIMIT 1\n), s AS (\n  SELECT\n    r.*,\n    GREATEST(\n      COALESCE(group_behind, 0),\n      CASE WHEN run_age_days >= 2 THEN run_age_days\n           WHEN run_age_days = 1 AND slot_passed THEN 1\n           ELSE 0 END\n    ) AS days_behind\n  FROM r\n)\nSELECT\n  NULLIF(\n    concat_ws('   ',\n      CASE WHEN days_behind > 0 THEN\n        'Showing the forecast made ' || to_char(forecast_date, 'Mon FMDD, YYYY')\n        || ' (' || days_behind || ' day(s) behind the newest run).'\n      END,\n      CASE WHEN COALESCE(degraded, age > 3) THEN\n        'Observed flow unavailable for ' || age || ' days; the first days of '\n        || 'this forecast are less reliable.'\n      END\n    ),\n    ''\n  ) AS \"run_warning\"\nFROM s",
+        "hide": 2,
+        "includeAll": false,
+        "label": "Run Warning",
+        "multi": false,
+        "name": "run_warning",
+        "options": [],
+        "query": "WITH r AS (\n  SELECT\n    forecast_date,\n    COALESCE(usgs_age_days, (forecast_date - anchor_day)) AS age,\n    degraded,\n    (NOW() AT TIME ZONE 'America/Denver')::date - forecast_date AS run_age_days,\n    (NOW() AT TIME ZONE 'America/Denver')::time > TIME '09:30'  AS slot_passed,\n    ((\n    SELECT MAX(forecast_date)\n    FROM public.river_forecast\n    WHERE group_id = 'grp_river' AND source = 'live'\n  ) - forecast_date)                 AS group_behind\n  FROM public.river_forecast\n  WHERE group_id = 'grp_river' AND source = 'live' AND gauge = '$gauge'\n  ORDER BY forecast_date DESC, lead_day\n  LIMIT 1\n), s AS (\n  SELECT\n    r.*,\n    GREATEST(\n      COALESCE(group_behind, 0),\n      CASE WHEN run_age_days >= 2 THEN run_age_days\n           WHEN run_age_days = 1 AND slot_passed THEN 1\n           ELSE 0 END\n    ) AS days_behind\n  FROM r\n)\nSELECT\n  NULLIF(\n    concat_ws('   ',\n      CASE WHEN days_behind > 0 THEN\n        'Showing the forecast made ' || to_char(forecast_date, 'Mon FMDD, YYYY')\n        || ' (' || days_behind || ' day(s) behind the newest run).'\n      END,\n      CASE WHEN COALESCE(degraded, age > 3) THEN\n        'Observed flow unavailable for ' || age || ' days; the first days of '\n        || 'this forecast are less reliable.'\n      END\n    ),\n    ''\n  ) AS \"run_warning\"\nFROM s",
+        "refresh": 1,
+        "regex": "",
+        "sort": 0,
+        "type": "query"
+      },
+      {
+        "current": {
+          "text": "diff_v4_gsrt",
+          "value": "diff_v4_gsrt"
+        },
+        "hide": 2,
+        "includeAll": false,
+        "label": "Model",
+        "multi": false,
+        "name": "river_model",
+        "options": [
+          {
+            "selected": true,
+            "text": "diff_v4_gsrt",
+            "value": "diff_v4_gsrt"
+          }
+        ],
+        "query": "diff_v4_gsrt",
+        "type": "custom"
+      },
+      {
+        "current": {
+          "text": "America/Denver",
+          "value": "America/Denver"
+        },
+        "hide": 2,
+        "includeAll": false,
+        "label": "Location Timezone",
+        "multi": false,
+        "name": "location_tz",
+        "options": [
+          {
+            "selected": true,
+            "text": "America/Denver",
+            "value": "America/Denver"
+          }
+        ],
+        "query": "America/Denver",
+        "type": "custom"
+      }
+    ]
+  },
+  "time": {
+    "from": "now-1d",
+    "to": "now+14d"
+  },
+  "timepicker": {},
+  "timezone": "America/Denver",
+  "title": "River Flow Forecasts \u2014 Daily Flow, 15-Day Outlook",
+  "uid": "river_flow-grp_river",
+  "version": 1,
+  "weekStart": ""
+}

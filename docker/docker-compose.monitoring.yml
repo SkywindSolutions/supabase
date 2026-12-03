@@ -10,10 +10,18 @@
 
 name: supabase
 
+# Cap container log growth (json-file has no size limit by default).
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   node-exporter:
     container_name: supabase-node-exporter
     image: prom/node-exporter:v1.8.2
+    logging: *default-logging
     restart: unless-stopped
     command:
       - --path.rootfs=/host
@@ -25,6 +33,7 @@ services:
   prometheus:
     container_name: supabase-prometheus
     image: prom/prometheus:v2.53.2
+    logging: *default-logging
     restart: unless-stopped
     command:
       - --config.file=/etc/prometheus/prometheus.yml

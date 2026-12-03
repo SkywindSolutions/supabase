@@ -1,0 +1,47 @@
+# =============================================================================
+# GOES GLM lightning ingest — Port Everglades
+# =============================================================================
+# Consumed by supabase/docker/scripts/push_lightning.py, which runs
+# glm_lightning's stateful poller and writes each new in-radius flash to
+# public.lightning_flashes.
+#
+# Coordinates are copied from public.forecast_locations for
+# grp_portEverglades (the three sites are within 1.3 km of each other, so the
+# radiuses overlap heavily; flash_uid is the dedupe key).
+#
+# Radius: 10 mi (the tool default).  Flashes outside this radius are NOT
+# stored, so the dashboard's "within 10 mi" series is bounded by this value.
+# =============================================================================
+
+locations:
+  - name: "Port Everglades Channel"
+    latitude: 26.09325
+    longitude: -80.09881
+  - name: "Port Everglades Mangroves"
+    latitude: 26.07642
+    longitude: -80.11436
+  - name: "Port Everglades Turning Basin East"
+    latitude: 26.09228
+    longitude: -80.1145
+
+# GOES-19 (East) sees Florida well; GOES-18 (West) adds a second view near the
+# limb.  The poller deduplicates flashes seen by both before storing them.
+satellites:
+  - "goes19"
+  - "goes18"
+
+radius_miles: 10.0
+
+# Full 5-minute ingest window.  The poller caches parsed files, so each file is
+# downloaded once per ~5-minute lifetime even though it runs every minute.
+lookback_minutes: 5
+max_data_age_minutes: 5
+
+# Duplicate detection defaults measured on live data (see glm_lightning README).
+dedup_distance_miles: 10.0
+dedup_time_seconds: 0.2
+
+# Use distance to the flash's nearest ~5-9 mi group, not the centroid, so a long
+# flash whose edge is overhead is still counted.  This is the recommended
+# setting for a small-radius alert.
+use_group_extent: true

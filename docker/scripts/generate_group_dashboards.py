@@ -73,6 +73,9 @@ GROUP_DISPLAY_NAMES: dict[str, str] = {
     "grp_gator":         "Gator Forecasts",
     "grp_manson":        "Manson Forecasts",
     "grp_charleston":    "Charleston Forecasts",
+    "grp_hueneme":       "Port Hueneme Forecasts",
+    "grp_portEverglades": "Port Everglades Forecasts",
+    "grp_river":         "River Flow Forecasts",
 }
 
 # Data-type → columns checked to detect whether a group has that data.
@@ -116,6 +119,12 @@ COMBINED_DASHBOARD_GROUPS: dict[str, tuple[str, ...]] = {
 #   grp_manson     -> scripts/build_manson_dashboard.py     -> wind_tide.json
 #   grp_portrichey -> scripts/build_portrichey_dashboard.py -> wind_tide.json
 #   grp_charleston -> scripts/build_charleston_dashboard.py -> tide_visibility.json
+#   grp_hueneme    -> scripts/build_hueneme_dashboard.py    -> wind_visibility.json
+#   grp_portEverglades -> scripts/build_port_everglades_dashboard.py
+#                                                          -> wind_tide_seastate.json
+#   grp_river      -> scripts/build_river_dashboard.py      -> river_flow.json
+#                     (has NO forecast_data rows: the product lives in
+#                     public.river_forecast, so discovery never sees it)
 # dashboards.yaml still receives a provider entry for these groups (it is
 # written from the discovered group list, not from the per-group loop).
 CUSTOM_DASHBOARD_GROUPS: dict[str, str] = {
@@ -123,6 +132,9 @@ CUSTOM_DASHBOARD_GROUPS: dict[str, str] = {
     "grp_manson": "scripts/build_manson_dashboard.py",
     "grp_portrichey": "scripts/build_portrichey_dashboard.py",
     "grp_charleston": "scripts/build_charleston_dashboard.py",
+    "grp_hueneme": "scripts/build_hueneme_dashboard.py",
+    "grp_portEverglades": "scripts/build_port_everglades_dashboard.py",
+    "grp_river": "scripts/build_river_dashboard.py",
 }
 
 TIDE_GRAFANA_UNITS: dict[str, str] = {
@@ -973,6 +985,8 @@ def make_combined_group_dashboard(
         _patch_non_nbm_wind_startdt_filters(d.get("panels", []), f"'{group_id}'")
     if combined_type == "tide_wind":
         _patch_tide_wind_dashboard(d, group_id, customer_metadata)
+    elif combined_type == "wind_visibility":
+        _patch_wind_visibility_dashboard(d, group_id)
     d["time"] = {"from": "now", "to": "now+7d" if combined_type == "tide_wind" else "now+24h"}
     d["tags"] = ["customer", *source_types, "combined"]
     return d
@@ -999,6 +1013,126 @@ def _patch_tide_wind_dashboard(dashboard: dict, group_id: str, customer_metadata
     # Add optional feature-flag panels after structural patches are done
     if customer_metadata:
         _add_feature_flag_panels(dashboard, group_id, customer_metadata)
+
+
+def _patch_wind_visibility_dashboard(dashboard: dict, group_id: str) -> None:
+    """Split the single ``$model`` variable into ``$wind_model`` + ``$visibility_model``.
+
+    The fog groups receive wind and visibility from *different* model rows:
+    ``fog_1`` carries visibility only and the wind product moved to
+    ``wind_nbm`` (2026-10-12 ingestion change).  A combined dashboard that
+    drives every panel from one ``$model`` can only carry one of them, so the
+    wind panels inherited the visibility model and rendered "No data".
+    Mirrors :func:`_split_combined_model_variables` for the tide+wind
+    dashboards.
+    """
+    _split_wind_visibility_model_variables(dashboard, group_id)
+
+
+def _split_wind_visibility_model_variables(dashboard: dict, group_id: str) -> bool:
+    """Replace the single ``model`` variable with ``wind_model`` + ``visibility_model``.
+
+    Returns ``True`` when the dashboard was actually patched (i.e. it still had
+    a single ``model`` variable), so the transform stays idempotent.
+    """
+    templating = dashboard.get("templating", {}).get("list", [])
+    model_idx = next(
+        (i for i, var in enumerate(templating) if var.get("name") == "model"),
+        None,
+    )
+    if model_idx is None:
+        return False
+
+    model_var = templating[model_idx]
+    defaults = DEFAULT_MODEL.get(group_id, {})
+
+    wind_var = _make_split_model_variable(
+        model_var, "wind_model", "Wind Model",
+        defaults.get("wind"), "windspdmean", group_id,
+    )
+    visibility_var = _make_split_model_variable(
+        model_var, "visibility_model", "Visibility Model",
+        defaults.get("visibility"), "vismean", group_id,
+    )
+
+    templating[model_idx:model_idx + 1] = [wind_var, visibility_var]
+
+    _patch_wind_visibility_model_references(dashboard.get("panels", []))
+
+    # Any remaining template variable whose value was derived from $model
+    # (e.g. the hidden data_time variable) follows the same split.
+    for var in templating:
+        for field in ("query", "definition"):
+            query = var.get(field, "")
+            if query and "$model" in query:
+                var[field] = query.replace(
+                    "$model",
+                    "$visibility_model" if _is_visibility_sql(query) else "$wind_model",
+                )
+    return True
+
+
+def _make_split_model_variable(
+    base_var: dict,
+    name: str,
+    label: str,
+    default: str | None,
+    column: str,
+    group_id: str,
+) -> dict:
+    """Clone the inherited ``model`` variable and bind it to one data type."""
+    var = copy.deepcopy(base_var)
+    var["name"] = name
+    var["label"] = label
+    if default:
+        var["current"] = {"text": default, "value": default}
+    else:
+        var.pop("current", None)
+    var.pop("options", None)
+    query = _split_model_variable_query(column, group_id)
+    var["query"] = query
+    var["definition"] = query
+    return var
+
+
+def _split_model_variable_query(column: str, group_id: str) -> str:
+    """Model list limited to ``group_id`` rows that actually carry ``column``."""
+    where = f"f.{column} IS NOT NULL AND f.group_id = '{group_id}'"
+    return (
+        "WITH RECURSIVE __loose AS (\n"
+        f"  SELECT (SELECT MIN(f.model) FROM forecast_data f WHERE {where}) AS v\n"
+        "  UNION ALL\n"
+        f"  SELECT (SELECT MIN(f.model) FROM forecast_data f WHERE {where} AND f.model > __loose.v)\n"
+        "  FROM __loose WHERE __loose.v IS NOT NULL\n"
+        ")\n"
+        "SELECT v AS model FROM __loose WHERE v IS NOT NULL ORDER BY 1"
+    )
+
+
+# Columns that only the visibility feed carries (used to route panel SQL to
+# the visibility model variable instead of the wind one).
+_VISIBILITY_SQL_MARKERS: tuple[str, ...] = ("VISMEAN", "PROBVIS")
+
+
+def _is_visibility_sql(sql: str) -> bool:
+    """True when ``sql`` reads visibility columns."""
+    upper = sql.upper()
+    return any(marker in upper for marker in _VISIBILITY_SQL_MARKERS)
+
+
+def _patch_wind_visibility_model_references(panels: list) -> None:
+    """Point every panel at the model variable that owns its columns."""
+    for panel in panels:
+        for target in panel.get("targets", []):
+            raw_sql = target.get("rawSql", "")
+            if not raw_sql or "$model" not in raw_sql:
+                continue
+            new_var = (
+                "$visibility_model" if _is_visibility_sql(raw_sql) else "$wind_model"
+            )
+            target["rawSql"] = raw_sql.replace("$model", new_var)
+        if "panels" in panel:
+            _patch_wind_visibility_model_references(panel["panels"])
 
 
 def _insert_windspeed_table_section_break(panels: list) -> None:
